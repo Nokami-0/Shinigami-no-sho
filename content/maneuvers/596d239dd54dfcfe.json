@@ -1,0 +1,13 @@
+{
+  "_id": "596d239dd54dfcfe",
+  "_key": "!items!596d239dd54dfcfe",
+  "name": "Cancel Technique",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Counter a damaging power with an eligible attack of similar or greater strength. Resolve the opposed check before applying effects.",
+    "source": "Shinigami no Sho 4.5, p. 265"
+  }
+}

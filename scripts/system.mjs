@@ -1,9 +1,10 @@
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage} from "./rules.mjs";
+  applyLethalDamage, attackDamage} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
 const INITIATIVE_FORMULA = "1d8 + @initiative";
+const ROUND_ACTIONS = {standard: "Standard", move: "Move", partial: "Partial"};
 const {NumberField, StringField, SchemaField, BooleanField} = foundry.data.fields;
 const {ActorSheetV2, ItemSheetV2} = foundry.applications.sheets;
 const {HandlebarsApplicationMixin, DialogV2} = foundry.applications.api;
@@ -70,7 +71,9 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       expertiseRanks: fieldSet(EXPERTISE, 0, {min: 0}),
       vitality: resource(), reiatsu: resource(),
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
-      stabilized: new BooleanField({initial: false})
+      stabilized: new BooleanField({initial: false}),
+      spentActions: new SchemaField(Object.fromEntries(Object.keys(ROUND_ACTIONS).map(key =>
+        [key, new BooleanField({initial: false})])))
     };
   }
 
@@ -93,7 +96,10 @@ class EntryData extends foundry.abstract.TypeDataModel {
       prerequisites: new StringField({initial: ""}), action: new StringField({initial: "", choices: ACTIONS}),
       range: new StringField({initial: ""}), duration: new StringField({initial: ""}),
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
-      quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false})
+      quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
+      weapon: new BooleanField({initial: false}),
+      weaponDamage: integer(0, {min: 0}),
+      critical: integer(15, {min: 4, max: 15})
     };
   }
 }
@@ -161,6 +167,8 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     window: {resizable: true},
     actions: {
       roll: ShinigamiActorSheet.roll,
+      attack: ShinigamiActorSheet.attack,
+      roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
       addItem: ShinigamiActorSheet.addItem,
       deleteItem: ShinigamiActorSheet.deleteItem,
@@ -191,12 +199,13 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          equipment: type === "equipment", usable: ["power","technique"].includes(type)}))
+          equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type)}))
     }));
     return {...context, actor, system, editable: this.isEditable,
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
+      roundActions: Object.entries(ROUND_ACTIONS).map(([key, label]) => ({key, label, spent: system.spentActions[key]})),
       lineages: Object.fromEntries(LINEAGES.map(label => [label, label])),
       sheetSections: [
         {label: "Character profile", fields: sheetFields(system, "profile")},
@@ -215,6 +224,60 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const labels = group === "attributes" ? ATTRIBUTES : group === "combat" ? COMBAT : EXPERTISE;
     const label = labels[key];
     if (label) await rollCheck(this.document, Array.isArray(label) ? label[0] : label, this.document.system[group][key]);
+  }
+
+  static async attack(_event, target) {
+    const actor = this.document;
+    if (!this.isEditable) return;
+    const weapon = target.dataset.id ? actor.items.get(target.dataset.id) : null;
+    if (target.dataset.id && (!weapon || !weapon.system.weapon || !weapon.system.equipped)) return;
+    const fields = await dialog(weapon?.name ?? "Attack damage", `
+      <label>Attack type <select name="mode"><option value="melee">Melee</option>
+        <option value="ranged">Ranged</option><option value="kidou">Standard Kidō / elemental</option></select></label>
+      <label>Accuracy modifier <input name="modifier" type="number" value="0"></label>
+      <label>Defense difficulty (optional) <input name="difficulty" type="number"></label>
+      <label>Weapon damage or power level <input name="weaponDamage" type="number" min="0" value="${weapon?.system.weaponDamage ?? 0}"></label>
+      <label>Base damage modifier <input name="bonus" type="number" value="0"></label>
+      <label>Fixed damage <input name="fixed" type="number" min="0" value="0"></label>
+      <label>Critical threshold <input name="critical" type="number" min="4" max="15" value="${weapon?.system.critical ?? 15}"></label>`);
+    if (!fields) return;
+    const mode = fields.mode;
+    if (!["melee", "ranged", "kidou"].includes(mode)) return;
+    const modifier = checkedInteger(fields.modifier);
+    const weaponDamage = checkedInteger(fields.weaponDamage);
+    const bonus = checkedInteger(fields.bonus);
+    const fixed = checkedInteger(fields.fixed);
+    const critical = checkedInteger(fields.critical);
+    const difficulty = checkedInteger(fields.difficulty);
+    if ([modifier, weaponDamage, bonus, fixed, critical].some(value => value == null)
+      || weaponDamage < 0 || fixed < 0 || critical < 4 || critical > 15) return;
+    const system = actor.system;
+    const attribute = system.attributes[mode === "melee" ? "strength" : mode === "ranged" ? "dexterity" : "spirit"];
+    const accuracy = (mode === "melee" ? system.combat.melee : system.combat.ranged) + modifier;
+    const roll = await new foundry.dice.Roll("2d8 + @accuracy", {accuracy}).evaluate();
+    const dice = roll.dice[0].total;
+    const {base, degree, damage} = attackDamage({dice, attribute, weaponDamage, bonus, critical, fixed});
+    const result = degree === 4 ? "Critical hit" : checkResult(dice, accuracy, difficulty);
+    const flavor = document.createElement("span");
+    const targetLabel = difficulty == null && degree > 0 && degree !== 4 ? " on a hit" : "";
+    const damageLabel = ["Failure", "Automatic failure"].includes(result) ? "" : ` · ${damage} damage${targetLabel} (base ${base}, degree ${degree})`;
+    flavor.textContent = [weapon?.name ?? "Attack", result].filter(Boolean).join(" · ") + damageLabel;
+    await roll.toMessage({speaker: foundry.documents.ChatMessage.getSpeaker({actor}), flavor: flavor.innerHTML});
+  }
+
+  static async roundAction(_event, target) {
+    if (!this.isEditable) return;
+    const actor = this.document;
+    const key = target.dataset.key;
+    const spent = actor.system.spentActions;
+    if (key === "reset") {
+      await actor.update(Object.fromEntries(Object.keys(ROUND_ACTIONS).map(action =>
+        [`system.spentActions.${action}`, false])));
+    } else if (key === "complete" && !spent.standard && !spent.move) {
+      await actor.update({"system.spentActions.standard": true, "system.spentActions.move": true});
+    } else if (Object.hasOwn(ROUND_ACTIONS, key)) {
+      await actor.update({[`system.spentActions.${key}`]: !spent[key]});
+    }
   }
 
   static editItem(_event, target) {

@@ -9,7 +9,13 @@
     <label>Reiatsu cost <input type="number" name="system.cost" min="0" value="{{system.cost}}" placeholder="Variable / —" {{#unless editable}}disabled{{/unless}}></label>
     <label>Range <input name="system.range" value="{{system.range}}" {{#unless editable}}disabled{{/unless}}></label>
     <label>Duration <input name="system.duration" value="{{system.duration}}" {{#unless editable}}disabled{{/unless}}></label>
-    {{#if equipment}}<label>Quantity <input type="number" min="0" name="system.quantity" value="{{system.quantity}}" {{#unless editable}}disabled{{/unless}}></label>{{/if}}
+    {{#if equipment}}
+    <label><input type="checkbox" name="system.weapon" {{#if system.weapon}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Weapon</label>
+    {{#if system.weapon}}
+      <label>Weapon damage <input type="number" min="0" name="system.weaponDamage" value="{{system.weaponDamage}}" {{#unless editable}}disabled{{/unless}}></label>
+      <label>Critical threshold <input type="number" min="4" max="15" name="system.critical" value="{{system.critical}}" {{#unless editable}}disabled{{/unless}}></label>
+    {{/if}}
+    <label>Quantity <input type="number" min="0" name="system.quantity" value="{{system.quantity}}" {{#unless editable}}disabled{{/unless}}></label>{{/if}}
   </div>
   <label>Prerequisites <input name="system.prerequisites" value="{{system.prerequisites}}" {{#unless editable}}disabled{{/unless}}></label>
   <label>Rules <textarea name="system.description" rows="7" {{#unless editable}}disabled{{/unless}}>{{system.description}}</textarea></label>

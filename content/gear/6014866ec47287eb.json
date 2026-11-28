@@ -1,0 +1,11 @@
+{
+  "_id": "6014866ec47287eb",
+  "_key": "!items!6014866ec47287eb",
+  "name": "Battle Armor",
+  "type": "equipment",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "description": "Heavy armor. 250 Kans. Adds 15 absorption and costs one compartment.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

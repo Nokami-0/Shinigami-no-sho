@@ -1,0 +1,11 @@
+{
+  "_id": "dac5f41f0678bb55",
+  "_key": "!items!dac5f41f0678bb55",
+  "name": "Shinigami Vest",
+  "type": "equipment",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "description": "Light armor. 100 Kans. No absorption bonus. Adds one compartment.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

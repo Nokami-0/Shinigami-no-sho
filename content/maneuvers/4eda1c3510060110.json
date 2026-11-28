@@ -1,0 +1,13 @@
+{
+  "_id": "4eda1c3510060110",
+  "_key": "!items!4eda1c3510060110",
+  "name": "Push",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Use the special maneuver rules to move the target. Resolve applicable size and resistance rules.",
+    "source": "Shinigami no Sho 4.5, p. 267"
+  }
+}

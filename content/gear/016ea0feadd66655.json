@@ -1,0 +1,15 @@
+{
+  "_id": "016ea0feadd66655",
+  "_key": "!items!016ea0feadd66655",
+  "name": "Foil",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 2,
+    "critical": 14,
+    "range": "",
+    "description": "Piercing. 20 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

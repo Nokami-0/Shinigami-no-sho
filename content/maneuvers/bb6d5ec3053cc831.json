@@ -1,0 +1,13 @@
+{
+  "_id": "bb6d5ec3053cc831",
+  "_key": "!items!bb6d5ec3053cc831",
+  "name": "Evade",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Move",
+    "cost": null,
+    "description": "Use Read Movement against the attack and follow the movement and interruption restrictions.",
+    "source": "Shinigami no Sho 4.5, p. 265"
+  }
+}

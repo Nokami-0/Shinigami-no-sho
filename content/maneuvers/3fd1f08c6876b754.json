@@ -1,0 +1,13 @@
+{
+  "_id": "3fd1f08c6876b754",
+  "_key": "!items!3fd1f08c6876b754",
+  "name": "Help Ally (Predictive)",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Use Read Movement to help an ally and pay any extra actions the attempted defense requires.",
+    "source": "Shinigami no Sho 4.5, p. 266"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "_id": "0b07adfda97a2914",
+  "_key": "!items!0b07adfda97a2914",
+  "name": "Resistant Shinigami Vest",
+  "type": "equipment",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "description": "Light armor. 150 Kans. Adds 10 absorption and costs one compartment.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

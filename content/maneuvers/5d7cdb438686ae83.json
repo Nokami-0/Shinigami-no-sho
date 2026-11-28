@@ -1,0 +1,13 @@
+{
+  "_id": "5d7cdb438686ae83",
+  "_key": "!items!5d7cdb438686ae83",
+  "name": "Transform",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Partial",
+    "cost": null,
+    "description": "Use the transformation’s costs and limits. Normally once per scene per transformation and at most one transformation per round.",
+    "source": "Shinigami no Sho 4.5, p. 264"
+  }
+}

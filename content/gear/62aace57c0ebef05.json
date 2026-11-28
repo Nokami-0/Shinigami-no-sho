@@ -1,0 +1,15 @@
+{
+  "_id": "62aace57c0ebef05",
+  "_key": "!items!62aace57c0ebef05",
+  "name": "Heavy Crossbow",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 4,
+    "critical": 15,
+    "range": "35 m",
+    "description": "Piercing. 50 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

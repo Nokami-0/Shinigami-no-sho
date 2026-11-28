@@ -1,0 +1,15 @@
+{
+  "_id": "9636f5cdcbd85909",
+  "_key": "!items!9636f5cdcbd85909",
+  "name": "Club (Heavy)",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 4,
+    "critical": 15,
+    "range": "",
+    "description": "Crushing.",
+    "source": "Shinigami no Sho 4.5, p. 185"
+  }
+}

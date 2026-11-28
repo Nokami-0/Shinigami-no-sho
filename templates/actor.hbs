@@ -38,6 +38,18 @@
   </div>
 
   <details open>
+    <summary>Combat actions</summary>
+    {{#each roundActions}}
+      <button type="button" data-action="roundAction" data-key="{{key}}" aria-pressed="{{spent}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}} · {{#if spent}}Spent{{else}}Ready{{/if}}</button>
+    {{/each}}
+    {{#if editable}}
+      <button type="button" data-action="roundAction" data-key="complete" {{#if system.spentActions.standard}}disabled{{else}}{{#if system.spentActions.move}}disabled{{/if}}{{/if}}>Spend Complete</button>
+      <button type="button" data-action="roundAction" data-key="reset">Reset for new round</button>
+      <button type="button" data-action="attack">Roll attack</button>
+    {{/if}}
+  </details>
+
+  <details open>
     <summary>Attributes and combat</summary>
     <div class="sns-stats">
       {{#each attributes}}
@@ -102,6 +114,7 @@
         {{#if action}}<span>{{action}}</span>{{/if}}
         {{#if @root.editable}}
           {{#if equipment}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}
+          {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
           {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
           <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         {{/if}}

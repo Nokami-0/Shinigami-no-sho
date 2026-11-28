@@ -1,0 +1,13 @@
+{
+  "_id": "267362f268c17df6",
+  "_key": "!items!267362f268c17df6",
+  "name": "Stealth Attack",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Attack a target who failed to notice you after a successful Stealth check. The target is flat-footed.",
+    "source": "Shinigami no Sho 4.5, p. 258"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_id": "685de4df08a6c9d5",
+  "_key": "!items!685de4df08a6c9d5",
+  "name": "Tantō",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 2,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 10 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 184"
+  }
+}

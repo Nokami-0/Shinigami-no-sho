@@ -1,0 +1,17 @@
+{
+  "_id": "c4e4b77bf63f86c8",
+  "_key": "!journal!c4e4b77bf63f86c8",
+  "name": "Bleach: Shinigami no Sho 4.5 (English)",
+  "pages": [
+    {
+      "_id": "9c10a55d86b1a323",
+      "name": "Chapter index",
+      "type": "text",
+      "text": {
+        "format": 1,
+        "content": "<p>Use these page numbers with your English PDF. Entries reference the printed page numbers.</p><ul><li>Cover — p. 1</li><li>Credits and Licensing — p. 2</li><li>Table of Contents — p. 6</li><li>Introduction — p. 7</li><li>The Adventures — p. 8</li><li>The Setting of Bleach — p. 8</li><li>Culture — p. 9</li><li>Politics — p. 9</li><li>Military Power — p. 10</li><li>Gotei 13 — p. 11</li><li>The Basics — p. 12</li><li>Character Development — p. 19</li><li>Training and Learning — p. 21</li><li>Attributes — p. 22</li><li>Combat Skills — p. 23</li><li>Defining Combat Skills — p. 23</li><li>Expertise — p. 24</li><li>New Attempts — p. 25</li><li>Favorable and Unfavorable Conditions — p. 26</li><li>Providing Help — p. 26</li><li>Social Expertise — p. 46</li><li>Skills — p. 49</li><li>Power Descriptions — p. 84</li><li>Zanpakutō (Soul Cutter) — p. 111</li><li>Equipment — p. 172</li><li>Character Races — p. 194</li><li>Hollows — p. 195</li><li>Shinigami — p. 199</li><li>Humans and Fullbringers — p. 209</li><li>Quincy — p. 222</li><li>Resolving Checks — p. 243</li><li>Predictive Maneuvers — p. 264</li><li>Special Maneuvers — p. 266</li><li>The Game Master and the Game — p. 279</li><li>Optional Rules — p. 286</li><li>Strengths and Weaknesses — p. 289</li><li>Alternate Character Advancement — p. 299</li><li>Repeated Actions — p. 300</li></ul>"
+      },
+      "_key": "!journal.pages!c4e4b77bf63f86c8.9c10a55d86b1a323"
+    }
+  ]
+}

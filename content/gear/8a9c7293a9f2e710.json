@@ -1,0 +1,15 @@
+{
+  "_id": "8a9c7293a9f2e710",
+  "_key": "!items!8a9c7293a9f2e710",
+  "name": "Sickle",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 4,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 18 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

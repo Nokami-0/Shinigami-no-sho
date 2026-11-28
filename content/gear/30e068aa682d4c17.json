@@ -1,0 +1,15 @@
+{
+  "_id": "30e068aa682d4c17",
+  "_key": "!items!30e068aa682d4c17",
+  "name": "Kunai",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 1,
+    "critical": 15,
+    "range": "15 m",
+    "description": "Piercing. 2 Kans each. Can be used in melee or thrown.",
+    "source": "Shinigami no Sho 4.5, p. 185"
+  }
+}

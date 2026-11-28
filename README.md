@@ -1,6 +1,6 @@
 # Shinigami no Sho
 
-An unofficial Foundry VTT game system for the English *Shinigami no Sho 4.5* rulebook and *The World Beyond the East*. Foundry VTT v14 is the target. AI assisted with implementation.
+An unofficial Foundry VTT game system for the English *Shinigami no Sho 4.5* rulebook and *The World Beyond the East*. Targets Foundry VTT v13 and v14. Live Foundry verification is pending. AI assisted with implementation.
 
 ## Install
 
@@ -17,6 +17,10 @@ Create a Character or NPC, set the campaign level and enter the attributes. A ne
 
 ## At the table
 
+- Mark Standard, Move and Partial actions as spent as needed. Complete spends Standard and Move. Reset the tracker once per new round. Free actions, reactions, swaps and rule exceptions are adjudicated at the table.
+- Roll Attack calculates base damage and damage degree using core pp. 254–255. Equip a weapon to use its saved damage and critical threshold. Leave the defense difficulty blank for an opposed defense and apply the damage only if the attack hits. Review armor, bleeding, nonlethal damage, and technique-specific exceptions before applying damage.
+- The Weapons and Armor and Combat Maneuvers compendiums add drag-and-drop entries. Rulebook Chapter Indexes gives printed page references for both PDFs.
+
 - **Character profile**, **Armament and release**, and **Biography and traits** adapt the identity, weapon and narrative fields from the supplied Bleach character sheet. Use the existing gear, aptitude, power and technique lists for playable entries. This system uses Shinigami no Sho campaign levels, Vitality and Reiatsu. The PDF's D&D-style armor class, death saves and spell-slot mechanics require a different ruleset.
 
 - Click an attribute, combat skill, or expertise name to roll. Set a situational modifier or a difficulty in the prompt. Leave the difficulty blank to compare rolls manually.
@@ -24,7 +28,7 @@ Create a Character or NPC, set the campaign level and enter the attributes. A ne
 - Use the core Combat Tracker to roll initiative. Resolve tied initiatives and shared NPC initiative manually.
 - The Vitality controls handle lethal damage, healing, stabilization and the dying bleed step. The hit that first reduces Vitality to 0 stops there. Use the **Bleed 2** button on the dying character’s turn when required. Roll the stabilization check before clicking **Stabilize**.
 - Powers and techniques have a **Use** button. Enter or confirm the Reiatsu cost for that use. Apply the effect, targets and any sustained costs as described in the book. Use the editable current Vitality field for rule exceptions, and track nonlethal damage separately.
-- Compendium entries summarize selected rules and cite their pages. Dragged entries are editable on the actor. The packs contain 40 curated entries. The PDFs remain the reference for full rules, build requirements, effect selections and material outside these packs.
+- Compendium entries summarize selected rules and cite their pages. Dragged entries are editable on the actor. The packs contain 86 item entries and two chapter indexes. The PDFs remain the reference for full rules, build requirements, effect selections and material outside these packs.
 
 ## Editing the system
 

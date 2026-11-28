@@ -1,0 +1,15 @@
+{
+  "_id": "2b2570986b1d9050",
+  "_key": "!items!2b2570986b1d9050",
+  "name": "Compound/Longbow",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 3,
+    "critical": 15,
+    "range": "10 m + 2 m × Dexterity",
+    "description": "Piercing. 100 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

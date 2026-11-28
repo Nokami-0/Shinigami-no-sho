@@ -1,0 +1,13 @@
+{
+  "_id": "bd80d480aa79846d",
+  "_key": "!items!bd80d480aa79846d",
+  "name": "Destabilize",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "On a hit, reduce the target’s initiative by the damage degree for that many turns instead of dealing damage.",
+    "source": "Shinigami no Sho 4.5, p. 267"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "_id": "e1ec47ae7e145f14",
+  "_key": "!journal!e1ec47ae7e145f14",
+  "name": "Shinigami no Sho: The World Beyond the East (English)",
+  "pages": [
+    {
+      "_id": "56b71d9a025fca20",
+      "name": "Chapter index",
+      "type": "text",
+      "text": {
+        "format": 1,
+        "content": "<p>Use these page numbers with your English PDF. Entries reference the printed page numbers.</p><ul><li>Cover — p. 1</li><li>Credits and Licensing — p. 2</li><li>About This Book — p. 6</li><li>The World and Its Differences — p. 6</li><li>Shamans — p. 7</li><li>Adze — p. 11</li><li>Templars — p. 13</li><li>Dragons — p. 15</li></ul>"
+      },
+      "_key": "!journal.pages!e1ec47ae7e145f14.56b71d9a025fca20"
+    }
+  ]
+}

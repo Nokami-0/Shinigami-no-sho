@@ -1,0 +1,15 @@
+{
+  "_id": "2f1b15ed841cc7f7",
+  "_key": "!items!2f1b15ed841cc7f7",
+  "name": "Spear",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 3,
+    "critical": 15,
+    "range": "10 m",
+    "description": "Piercing. 2 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 184"
+  }
+}

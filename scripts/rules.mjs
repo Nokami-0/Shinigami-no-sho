@@ -53,3 +53,11 @@ export function checkResult(dice, accuracy, difficulty) {
 export function applyLethalDamage(vitality, amount) {
   return vitality > 0 ? Math.max(0, vitality - amount) : vitality - amount;
 }
+
+// Core, pp. 254–255. Only the unmodified dice determine the damage degree.
+export function attackDamage({dice, attribute, weaponDamage, bonus, critical, fixed}) {
+  if (dice < 4) return {base: 0, degree: 0, damage: 0};
+  const base = Math.max(0, Math.ceil(attribute / 2) + weaponDamage + bonus);
+  const degree = dice >= critical ? 4 : dice >= 12 ? 3 : dice >= 9 ? 2 : 1;
+  return {base, degree, damage: base * degree + fixed};
+}

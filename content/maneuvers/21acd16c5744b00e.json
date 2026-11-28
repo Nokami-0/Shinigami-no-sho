@@ -1,0 +1,13 @@
+{
+  "_id": "21acd16c5744b00e",
+  "_key": "!items!21acd16c5744b00e",
+  "name": "Grab",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Use an eligible melee attack to restrain the target. See the rulebook for maintaining the hold and breaking free.",
+    "source": "Shinigami no Sho 4.5, p. 266"
+  }
+}

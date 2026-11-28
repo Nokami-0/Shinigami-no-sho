@@ -1,0 +1,13 @@
+{
+  "_id": "193afc5bb8f78d73",
+  "_key": "!items!193afc5bb8f78d73",
+  "name": "Draw or Sheathe Weapon",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Partial",
+    "cost": null,
+    "description": "Draw or sheathe a weapon. Consult the thrown-weapon and Ambidexterity rules for exceptions.",
+    "source": "Shinigami no Sho 4.5, p. 264"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_id": "e645fdf6aab66b74",
+  "_key": "!items!e645fdf6aab66b74",
+  "name": "Ninja-tō",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 3,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 20 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 184"
+  }
+}

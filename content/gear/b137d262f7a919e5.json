@@ -1,0 +1,15 @@
+{
+  "_id": "b137d262f7a919e5",
+  "_key": "!items!b137d262f7a919e5",
+  "name": "Katana",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 3,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 20 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

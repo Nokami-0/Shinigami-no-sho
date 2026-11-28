@@ -1,0 +1,15 @@
+{
+  "_id": "b133a2ce06e9f2ca",
+  "_key": "!items!b133a2ce06e9f2ca",
+  "name": "Unarmed Strike",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 0,
+    "critical": 15,
+    "range": "",
+    "description": "Crushing. Normally nonlethal.",
+    "source": "Shinigami no Sho 4.5, p. 184"
+  }
+}

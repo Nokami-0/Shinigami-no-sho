@@ -1,0 +1,15 @@
+{
+  "_id": "b92efc01a0188838",
+  "_key": "!items!b92efc01a0188838",
+  "name": "Scimitar",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 2,
+    "critical": 14,
+    "range": "",
+    "description": "Slashing. 20 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

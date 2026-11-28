@@ -1,0 +1,11 @@
+{
+  "_id": "0913185db039194a",
+  "_key": "!items!0913185db039194a",
+  "name": "Casual Clothes",
+  "type": "equipment",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "description": "Light armor. 10 Kans. No absorption bonus.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

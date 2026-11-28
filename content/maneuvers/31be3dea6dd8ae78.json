@@ -1,0 +1,13 @@
+{
+  "_id": "31be3dea6dd8ae78",
+  "_key": "!items!31be3dea6dd8ae78",
+  "name": "Opportune Attack",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Free",
+    "cost": null,
+    "description": "Make a melee attack against an enemy leaving your reach, subject to the listed exceptions. Once per round.",
+    "source": "Shinigami no Sho 4.5, p. 258"
+  }
+}

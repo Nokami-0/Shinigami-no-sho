@@ -1,0 +1,13 @@
+{
+  "_id": "e0a77c618b41ebce",
+  "_key": "!items!e0a77c618b41ebce",
+  "name": "Prepare Action",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Standard",
+    "cost": null,
+    "description": "Declare the action and its trigger. If the trigger occurs, complete the appropriate checks.",
+    "source": "Shinigami no Sho 4.5, p. 263"
+  }
+}

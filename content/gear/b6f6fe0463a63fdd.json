@@ -1,0 +1,15 @@
+{
+  "_id": "b6f6fe0463a63fdd",
+  "_key": "!items!b6f6fe0463a63fdd",
+  "name": "Chokutō",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 4,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 20 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

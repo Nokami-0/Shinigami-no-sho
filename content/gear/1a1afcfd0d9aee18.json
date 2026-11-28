@@ -1,0 +1,15 @@
+{
+  "_id": "1a1afcfd0d9aee18",
+  "_key": "!items!1a1afcfd0d9aee18",
+  "name": "Short Bow",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 1,
+    "critical": 15,
+    "range": "25 m",
+    "description": "Piercing. 30 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 185"
+  }
+}

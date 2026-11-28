@@ -1,0 +1,15 @@
+{
+  "_id": "363b1fd993e25aea",
+  "_key": "!items!363b1fd993e25aea",
+  "name": "Tonfa",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 1,
+    "critical": 15,
+    "range": "",
+    "description": "Crushing. 8 Kans. Paired attacks use the dual-weapon rules.",
+    "source": "Shinigami no Sho 4.5, p. 184"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_id": "9e1a389eb64a89ad",
+  "_key": "!items!9e1a389eb64a89ad",
+  "name": "Longsword",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 4,
+    "critical": 15,
+    "range": "",
+    "description": "Slashing. 15 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 187"
+  }
+}

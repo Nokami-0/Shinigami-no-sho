@@ -1,0 +1,11 @@
+{
+  "_id": "75c332dd3d263a14",
+  "_key": "!items!75c332dd3d263a14",
+  "name": "Reinforced Battle Armor",
+  "type": "equipment",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "description": "Heavy armor. 600 Kans. Adds 20 absorption and costs two compartments.",
+    "source": "Shinigami no Sho 4.5, p. 188"
+  }
+}

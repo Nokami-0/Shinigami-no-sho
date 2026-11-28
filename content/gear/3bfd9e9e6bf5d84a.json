@@ -1,0 +1,15 @@
+{
+  "_id": "3bfd9e9e6bf5d84a",
+  "_key": "!items!3bfd9e9e6bf5d84a",
+  "name": "Senbon",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 1,
+    "critical": 15,
+    "range": "20 m",
+    "description": "Piercing. 3 Kans each.",
+    "source": "Shinigami no Sho 4.5, p. 185"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_id": "03c9b4d44dafb9d2",
+  "_key": "!items!03c9b4d44dafb9d2",
+  "name": "Defend with Technique",
+  "type": "technique",
+  "img": "icons/svg/lightning.svg",
+  "system": {
+    "action": "Move",
+    "cost": null,
+    "description": "Use Read Movement and pay the defense’s action and Reiatsu costs. Consult the selected technique for exceptions.",
+    "source": "Shinigami no Sho 4.5, p. 266"
+  }
+}

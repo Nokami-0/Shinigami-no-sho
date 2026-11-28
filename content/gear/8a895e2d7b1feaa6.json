@@ -1,0 +1,15 @@
+{
+  "_id": "8a895e2d7b1feaa6",
+  "_key": "!items!8a895e2d7b1feaa6",
+  "name": "Nunchaku",
+  "type": "equipment",
+  "img": "icons/svg/sword.svg",
+  "system": {
+    "weapon": true,
+    "weaponDamage": 2,
+    "critical": 15,
+    "range": "",
+    "description": "Crushing. 2 Kans.",
+    "source": "Shinigami no Sho 4.5, p. 186"
+  }
+}
