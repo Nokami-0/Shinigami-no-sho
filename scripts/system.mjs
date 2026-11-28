@@ -165,17 +165,17 @@ async function announce(actor, message, title) {
   });
 }
 
-async function rollCheck(actor, label, accuracy) {
+async function rollCheck(actor, label, accuracy, {opposed = false} = {}) {
   const fields = await dialog(label, `<label>Modifier <input name="modifier" type="number" step="1" value="0"></label>
-    <label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>`);
+    ${opposed ? "" : '<label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>'}`);
   if (!fields) return;
   const modifier = checkedInteger(fields.modifier);
-  const difficulty = checkedInteger(fields.difficulty);
+  const difficulty = opposed ? null : checkedInteger(fields.difficulty);
   if (modifier == null) return;
   const totalAccuracy = accuracy + modifier;
   const roll = await new foundry.dice.Roll("2d8 + @accuracy", {accuracy: totalAccuracy}).evaluate();
   const result = checkResult(roll.dice[0].total, totalAccuracy, difficulty);
-  const target = difficulty == null ? "" : ` vs. difficulty ${difficulty}`;
+  const target = opposed ? " · Opposed defense" : difficulty == null ? "" : ` vs. difficulty ${difficulty}`;
   const escape = document.createElement("span");
   escape.textContent = `${label}${target}${result ? ` · ${result}` : ""}`;
   await roll.toMessage({speaker: foundry.documents.ChatMessage.getSpeaker({actor}), flavor: escape.innerHTML});
@@ -196,6 +196,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       actorTab: ShinigamiActorSheet.actorTab,
       roll: ShinigamiActorSheet.roll,
+      defend: ShinigamiActorSheet.defend,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -276,6 +277,23 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const labels = group === "attributes" ? ATTRIBUTES : group === "combat" ? COMBAT : EXPERTISE;
     const label = labels[key];
     if (label) await rollCheck(this.document, Array.isArray(label) ? label[0] : label, this.document.system[group][key]);
+  }
+
+  static async defend(_event, target) {
+    const actor = this.document;
+    if (!actor.isOwner) return;
+    const {combat} = actor.system;
+    switch (target.dataset.defense) {
+      case "block":
+        await rollCheck(actor, "Block", combat.melee, {opposed: true});
+        break;
+      case "dodge":
+        await announce(actor, `Attack difficulty ${9 + combat.dodge}`, "Dodge");
+        break;
+      case "anticipate":
+        await rollCheck(actor, "Anticipate", combat.read, {opposed: true});
+        break;
+    }
   }
 
   static async attack(_event, target) {

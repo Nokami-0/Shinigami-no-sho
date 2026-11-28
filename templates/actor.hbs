@@ -78,6 +78,11 @@
               </section>
               <section class="sns-panel">
                 <h2>Combat actions</h2>
+                <div role="group" aria-label="Defense reactions">
+                  <button type="button" data-action="defend" data-defense="block" {{#unless @root.editable}}disabled{{/unless}}>Block</button>
+                  <button type="button" data-action="defend" data-defense="dodge" {{#unless @root.editable}}disabled{{/unless}}>Dodge ({{@root.dodge}})</button>
+                  <button type="button" data-action="defend" data-defense="anticipate" {{#unless @root.editable}}disabled{{/unless}}>Anticipate</button>
+                </div>
 
                 {{#each @root.roundActions}}
                   <button type="button" data-action="roundAction" data-key="{{key}}" aria-pressed="{{spent}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}} · {{#if spent}}Spent{{else}}Ready{{/if}}</button>
