@@ -1,0 +1,84 @@
+{
+  "_id": "747b8b23dd86ddb3",
+  "_key": "!journal!747b8b23dd86ddb3",
+  "name": "Combat, conditions and resources",
+  "pages": [
+    {
+      "_id": "56a470c4d7a8d347",
+      "_key": "!journal.pages!747b8b23dd86ddb3.56a470c4d7a8d347",
+      "name": "Checks and opposing results",
+      "type": "text",
+      "sort": 0,
+      "text": {
+        "format": 1,
+        "content": "<p>Roll two eight-sided dice plus accuracy. Against a fixed difficulty, meeting the difficulty succeeds. In opposed checks compare totals, then accuracy on equal totals, and reroll if both are tied. Raw dice of 2 or 3 fail and 15 or 16 succeed automatically, with special attack and defense ordering.</p><p><em>Core pp. 243–247</em></p>"
+      }
+    },
+    {
+      "_id": "f081e61a08aec3c0",
+      "_key": "!journal.pages!747b8b23dd86ddb3.f081e61a08aec3c0",
+      "name": "Initiative and action economy",
+      "type": "text",
+      "sort": 100000,
+      "text": {
+        "format": 1,
+        "content": "<p>Roll one eight-sided die plus Agility and Readiness. Each round provides a Standard, Move and Partial action, or a Complete action plus Partial. Use the action tracker for spending and swaps. Resolve free actions, reactions, and defensive actions outside the turn as the rules allow.</p><p><em>Core pp. 249–252</em></p>"
+      }
+    },
+    {
+      "_id": "99e03dc479eb60e2",
+      "_key": "!journal.pages!747b8b23dd86ddb3.99e03dc479eb60e2",
+      "name": "Attacks, defenses and criticals",
+      "type": "text",
+      "sort": 200000,
+      "text": {
+        "format": 1,
+        "content": "<p>Dodge sets attack difficulty to 9 plus Dodge. Block uses Melee Combat and Anticipate uses Read Movement. Roll the attack first. Critical attacks prevent the defense check and failed attacks need no defense roll. Damage degree comes from raw attack dice, and fixed damage is added separately.</p><p><em>Core pp. 252–255</em></p>"
+      }
+    },
+    {
+      "_id": "38c054d9a6d25f14",
+      "_key": "!journal.pages!747b8b23dd86ddb3.38c054d9a6d25f14",
+      "name": "Vitality, dying and Reiatsu",
+      "type": "text",
+      "sort": 300000,
+      "text": {
+        "format": 1,
+        "content": "<p>A lethal hit that first drops Vitality to zero stops at zero. Further lethal damage can cause unconsciousness and dying. At −11 through −20 the character is dying. Death starts at −21. Nonlethal damage can knock a character unconscious and must be distinguished from wounds that could kill. Rest and techniques can restore resources as specified.</p><p><em>Core pp. 256–258</em></p>"
+      }
+    },
+    {
+      "_id": "ef3afeb97dc70344",
+      "_key": "!journal.pages!747b8b23dd86ddb3.ef3afeb97dc70344",
+      "name": "Movement and maneuvers",
+      "type": "text",
+      "sort": 400000,
+      "text": {
+        "format": 1,
+        "content": "<p>Check the combat chapter for movement modes, timely attacks, delays, preparation, transformations, special maneuvers, partner actions and mounted or aerial combat. The Combat Maneuvers pack includes selected action references.</p><p><em>Core pp. 258–272</em></p>"
+      }
+    },
+    {
+      "_id": "73f82fd6355f447f",
+      "_key": "!journal.pages!747b8b23dd86ddb3.73f82fd6355f447f",
+      "name": "Body Hardness and absorption",
+      "type": "text",
+      "sort": 500000,
+      "text": {
+        "format": 1,
+        "content": "<p>Use the highest applicable Body Hardness. Reduce base damage before multiplying by the degree, and apply the fixed-damage comparison separately. Absorption is worn down before Vitality. Use the Incoming Attack dialog for Body Hardness and Bankai armor absorption.</p><p><em>Core pp. 180, 273–274</em></p>"
+      }
+    },
+    {
+      "_id": "8304f84ef30bf8c5",
+      "_key": "!journal.pages!747b8b23dd86ddb3.8304f84ef30bf8c5",
+      "name": "Conditions and bleeding",
+      "type": "text",
+      "sort": 600000,
+      "text": {
+        "format": 1,
+        "content": "<p>Apply the individual condition rules and escalation. Cap the combined accuracy penalty from conditions at −3 on a test. Do not apply a condition’s penalties to checks made to remove that condition. Each bleeding stack deals 2 Vitality per turn. Remove one stack per successful Vigor check (18, reaction) or Medicine check (16, Standard). Dying has its own controls.</p><p><em>Core pp. 275–278</em></p>"
+      }
+    }
+  ]
+}

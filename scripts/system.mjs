@@ -1,5 +1,5 @@
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage} from "./rules.mjs";
+  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
@@ -79,9 +79,11 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       expertiseRanks: fieldSet(EXPERTISE, 0, {min: 0}),
       vitality: resource(), reiatsu: resource(),
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
+      powerBudgetAdjustment: integer(),
       baseHardness: integer(0, {min: 0}),
       bankaiActive: new BooleanField({initial: false}),
       absorptionSpent: integer(0, {min: 0}),
+      bleedingStacks: integer(0, {min: 0}),
       stabilized: new BooleanField({initial: false}),
       spentActions: new SchemaField(Object.fromEntries(Object.keys(ROUND_ACTIONS).map(key =>
         [key, new BooleanField({initial: false})])))
@@ -112,6 +114,7 @@ class EntryData extends foundry.abstract.TypeDataModel {
       action: new StringField({initial: "", blank: true, choices: ACTIONS}),
       range: new StringField({initial: ""}), duration: new StringField({initial: ""}),
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
+      purchaseAdjustment: integer(),
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
       weapon: new BooleanField({initial: false}),
       weaponDamage: integer(0, {min: 0}),
@@ -167,14 +170,28 @@ async function announce(actor, message, title) {
 
 async function rollCheck(actor, label, accuracy, {opposed = false} = {}) {
   const fields = await dialog(label, `<label>Modifier <input name="modifier" type="number" step="1" value="0"></label>
-    ${opposed ? "" : '<label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>'}`);
+    ${opposed ? `<label>Attacker’s raw 2d8 (optional) <input name="attackDice" type="number" min="2" max="16"></label>
+    <label>Attacker’s final accuracy <input name="attackAccuracy" type="number" value="0"></label>
+    <label>Attacker’s critical threshold <input name="critical" type="number" min="4" max="15" value="15"></label>` : '<label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>'}`);
   if (!fields) return;
   const modifier = checkedInteger(fields.modifier);
   const difficulty = opposed ? null : checkedInteger(fields.difficulty);
   if (modifier == null) return;
   const totalAccuracy = accuracy + modifier;
+  const attackDice = opposed ? checkedInteger(fields.attackDice) : null;
+  const attackAccuracy = checkedInteger(fields.attackAccuracy);
+  const critical = checkedInteger(fields.critical);
+  if (attackDice != null) {
+    if (attackDice < 2 || attackDice > 16 || attackAccuracy == null || critical == null || critical < 4 || critical > 15) return;
+    if (attackDice >= critical || attackDice <= 3) {
+      await announce(actor, opposedDefense({attackDice, critical}), label);
+      return;
+    }
+  }
   const roll = await new foundry.dice.Roll("2d8 + @accuracy", {accuracy: totalAccuracy}).evaluate();
-  const result = checkResult(roll.dice[0].total, totalAccuracy, difficulty);
+  const dice = roll.dice[0].total;
+  const result = attackDice == null ? checkResult(dice, totalAccuracy, difficulty)
+    : opposedDefense({attackDice, attackAccuracy, defenseDice: dice, defenseAccuracy: totalAccuracy, critical});
   const target = opposed ? " · Opposed defense" : difficulty == null ? "" : ` vs. difficulty ${difficulty}`;
   const escape = document.createElement("span");
   escape.textContent = `${label}${target}${result ? ` · ${result}` : ""}`;
@@ -197,6 +214,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       actorTab: ShinigamiActorSheet.actorTab,
       roll: ShinigamiActorSheet.roll,
       defend: ShinigamiActorSheet.defend,
+      advancePower: ShinigamiActorSheet.advancePower,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -209,7 +227,8 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleBankai: ShinigamiActorSheet.toggleBankai,
       rest: ShinigamiActorSheet.rest,
       stabilize: ShinigamiActorSheet.stabilize,
-      bleed: ShinigamiActorSheet.bleed
+      bleed: ShinigamiActorSheet.bleed,
+      bleeding: ShinigamiActorSheet.bleeding
     }
   };
 
@@ -230,16 +249,18 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const context = await super._prepareContext(options);
     const actor = this.document;
     const system = actor.system;
+    const progress = advancement(system, actor.items);
+    progress.powerRemaining = progress.powerTotal - progress.powerSpent;
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
+          power: type === "power", equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === this.activeActorTab;
       return {id, label, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
     });
-    return {...context, actor, system, editable: this.isEditable, tabs,
+    return {...context, actor, system, editable: this.isEditable, tabs, progress,
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
@@ -293,6 +314,25 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       case "anticipate":
         await rollCheck(actor, "Anticipate", combat.read, {opposed: true});
         break;
+    }
+  }
+
+  static async advancePower(_event, target) {
+    if (!this.isEditable || this.pendingUpgrade) return;
+    const actor = this.document;
+    const item = actor.items.get(target.dataset.id);
+    if (item?.type !== "power") return;
+    const budget = advancement(actor.system, actor.items);
+    const {level, purchaseAdjustment} = item.system;
+    const next = level + 1;
+    if (next > budget.powerLimit) return ui.notifications.warn(`Power level limit is ${budget.powerLimit}.`);
+    const increase = Math.max(0, next + purchaseAdjustment) - Math.max(0, level + purchaseAdjustment);
+    if (budget.powerSpent + increase > budget.powerTotal) return ui.notifications.warn("Insufficient power points.");
+    this.pendingUpgrade = true;
+    try {
+      await item.update({"system.level": next});
+    } finally {
+      this.pendingUpgrade = false;
     }
   }
 
@@ -469,6 +509,23 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
   }
 
+  static async bleeding(_event, target) {
+    if (!this.isEditable) return;
+    const actor = this.document;
+    const {bleedingStacks} = actor.system;
+    switch (target.dataset.mode) {
+      case "add":
+        await actor.update({"system.bleedingStacks": bleedingStacks + 1});
+        break;
+      case "remove":
+        if (bleedingStacks > 0) await actor.update({"system.bleedingStacks": bleedingStacks - 1});
+        break;
+      case "tick":
+        if (bleedingStacks > 0) await actor.changeVitality(-2 * bleedingStacks);
+        break;
+    }
+  }
+
   static async bleed() {
     if (!this.isEditable) return;
     const actor = this.document;
@@ -493,6 +550,7 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ]),
       passiveStats: Object.entries(PASSIVE_STATS).map(([key, label]) =>
         ({key, label, value: this.document.system.passive[key]})),
+      power: this.document.type === "power",
       kind: ITEM_TYPES[this.document.type], equipment: this.document.type === "equipment"};
   }
 }

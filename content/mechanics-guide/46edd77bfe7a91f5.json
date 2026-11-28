@@ -1,0 +1,51 @@
+{
+  "_id": "46edd77bfe7a91f5",
+  "_key": "!journal!46edd77bfe7a91f5",
+  "name": "Supplement powers and optional rules",
+  "pages": [
+    {
+      "_id": "48fc7caafd6fd6a7",
+      "_key": "!journal.pages!46edd77bfe7a91f5.48fc7caafd6fd6a7",
+      "name": "Spirit Weapons, Uganga and Ulinzi",
+      "type": "text",
+      "sort": 0,
+      "text": {
+        "format": 1,
+        "content": "<p>Shamans and Adze use distinct ancestry and power rules. Check each effect’s ritual, damage, healing and release requirements. The supplement compendium has starter items for these powers.</p><p><em>The World Beyond the East pp. 7–12</em></p>"
+      }
+    },
+    {
+      "_id": "fd720e2a01a2802c",
+      "_key": "!journal.pages!46edd77bfe7a91f5.fd720e2a01a2802c",
+      "name": "Templars, sacred weapons and dragons",
+      "type": "text",
+      "sort": 100000,
+      "text": {
+        "format": 1,
+        "content": "<p>Consult Sacred Weapons, Divine Blessing, Divine Armor, Purify Spirit and Draconic Magic for their specific activation, requirements and modifiers. Record their levels in Powers and put individual activations in Techniques.</p><p><em>The World Beyond the East pp. 13–17</em></p>"
+      }
+    },
+    {
+      "_id": "a8e06d1853447851",
+      "_key": "!journal.pages!46edd77bfe7a91f5.a8e06d1853447851",
+      "name": "GM rules and campaign variants",
+      "type": "text",
+      "sort": 200000,
+      "text": {
+        "format": 1,
+        "content": "<p>The final chapters cover NPCs and missions, optional rules, character strengths and weaknesses, alternate experience progression, and repetition of actions. Pick the variants for the campaign before allocating advancements. Use the power budget adjustment for a campaign-specific point total.</p><p><em>Core pp. 279–300</em></p>"
+      }
+    },
+    {
+      "_id": "53f11347303881ae",
+      "_key": "!journal.pages!46edd77bfe7a91f5.53f11347303881ae",
+      "name": "Optional Hollow evolution",
+      "type": "text",
+      "sort": 300000,
+      "text": {
+        "format": 1,
+        "content": "<p>This homebrew advances Base Hollow to Gillian, Adjuchas and Vasto Lorde at CL 4, 8, 12 and 16. Track feeding milestones and resolve the stage trials. Record an adaptation at Adjuchas and a mastery at Vasto Lorde. Becoming Arrancar branches away from this track. These choices are recorded manually.</p><p><em>The Hollow Expansion pp. 2–3</em></p>"
+      }
+    }
+  ]
+}

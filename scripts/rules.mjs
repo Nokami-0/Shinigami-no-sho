@@ -95,3 +95,34 @@ export function attackDamage({dice, attribute, weaponDamage, bonus, critical, fi
   const degree = dice >= critical ? 4 : dice >= 12 ? 3 : dice >= 9 ? 2 : 1;
   return {base, degree, damage: base * degree + fixed};
 }
+
+// Core evolution table, pp. 17–21. The prose on p. 20 conflicts with its table.
+export function advancement(system, items) {
+  const cl = system.campaignLevel;
+  const powerBudget = Math.max(0, cl < 4 ? 0 : 2 * (cl - 2) + (cl >= 20 ? 4 : 0));
+  const powerSpent = [...items].reduce((total, item) => {
+    if (item.type !== "power") return total;
+    return total + Math.max(0, item.system.level + (item.system.purchaseAdjustment ?? 0));
+  }, 0);
+  const sum = values => Object.values(values).reduce((total, value) => total + value, 0);
+  return {
+    powerSpent,
+    powerTotal: powerBudget + (system.powerBudgetAdjustment ?? 0),
+    powerLimit: Math.floor(cl / 2),
+    attributeSpent: sum(system.attributes),
+    attributeTotal: Math.max(0, 6 * (cl - 2)),
+    expertiseSpent: sum(system.expertiseRanks),
+    expertiseTotal: Math.max(0, 4 * (cl - 2))
+  };
+}
+
+// Attack-versus-defense is ordered. A critical hit prevents a defense roll.
+export function opposedDefense({attackDice, attackAccuracy, defenseDice, defenseAccuracy, critical = 15}) {
+  if (attackDice >= critical) return "Critical hit · Defense unavailable";
+  if (attackDice <= 3 || defenseDice >= 15) return "Defense succeeds automatically";
+  if (defenseDice <= 3) return "Defense fails automatically";
+  const difference = (defenseDice + defenseAccuracy) - (attackDice + attackAccuracy);
+  if (difference === 0 && defenseAccuracy === attackAccuracy) return "Tie · Reroll";
+  const wins = difference === 0 ? defenseAccuracy > attackAccuracy : difference > 0;
+  return wins ? "Defense succeeds" : "Defense fails";
+}

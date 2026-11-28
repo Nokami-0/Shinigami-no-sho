@@ -25,6 +25,12 @@ Enable **Apply passive effects** on an item and enter the modifiers it grants. E
 
 The Passive Effects compendium contains **Armor (Zanpakutō)**. Add it to an actor and link its level to their Zanpakutō power. At level 2 it grants Hardness 1. From level 6, **Activate Bankai** grants twice the power level as absorption and marks equipped items tagged **Worn armor** destroyed. Confirm Bankai's own costs separately. **Apply incoming attack** applies hardness before damage degree and spends Bankai absorption before damaging Vitality. **Lethal damage** remains available to enter a final Vitality loss directly.
 
+## Advancement and combat resolution
+
+The Powers tab totals owned Power levels against the normal Campaign Level budget. Use **Upgrade** to spend an available point within the power-level cap. Set item cost adjustments for discounted or free levels, and the actor's budget adjustment for alternate advancement. Because the prose and table disagree, the normal power budget follows the evolution table and its Captain-Commander exception. The Main tab displays attribute and purchased expertise totals.
+
+For Block or Anticipate, enter the attacker's raw dice, final accuracy and critical threshold to resolve the opposition. Leaving the attack dice blank produces a defense roll for manual comparison. Use the separate bleeding stack and dying controls to resolve their effects. The Mechanics Guide compendium lists covered systems and their rules references. Lineage-specific powers, custom Effects, and optional variants still require rules judgment.
+
 ## At the table
 
 - Mark Standard, Move and Partial actions as spent as needed. Complete spends Standard and Move. Reset the tracker once per new round. Free actions, reactions, swaps and rule exceptions are adjudicated at the table.

@@ -57,6 +57,7 @@
             <div>
               <section class="sns-panel">
                 <h2>Attributes and combat</h2>
+                <p>Attribute points {{@root.progress.attributeSpent}} / {{@root.progress.attributeTotal}}</p>
 
                 <div class="sns-stats">
                   {{#each @root.attributes}}
@@ -78,6 +79,14 @@
               </section>
               <section class="sns-panel">
                 <h2>Combat actions</h2>
+                <div role="group" aria-label="Bleeding">
+                  <span>Bleeding {{@root.system.bleedingStacks}}</span>
+                  {{#if @root.editable}}
+                    <button type="button" data-action="bleeding" data-mode="add">Add stack</button>
+                    <button type="button" data-action="bleeding" data-mode="remove" {{#unless @root.system.bleedingStacks}}disabled{{/unless}}>Remove stack</button>
+                    <button type="button" data-action="bleeding" data-mode="tick" {{#unless @root.system.bleedingStacks}}disabled{{/unless}}>Apply bleeding</button>
+                  {{/if}}
+                </div>
                 <div role="group" aria-label="Defense reactions">
                   <button type="button" data-action="defend" data-defense="block" {{#unless @root.editable}}disabled{{/unless}}>Block</button>
                   <button type="button" data-action="defend" data-defense="dodge" {{#unless @root.editable}}disabled{{/unless}}>Dodge ({{@root.dodge}})</button>
@@ -96,6 +105,7 @@
             </div>
             <section class="sns-panel">
               <h2>Expertise</h2>
+              <p>Purchased expertise ranks {{@root.progress.expertiseSpent}} / {{@root.progress.expertiseTotal}}</p>
 
               <div class="sns-stats">
                 {{#each @root.expertise}}
@@ -130,6 +140,12 @@
           {{/each}}
 
         {{/if}}
+        {{#if (eq id "powers")}}
+          <section class="sns-panel">
+            <h2>Power points</h2>
+            <p>{{@root.progress.powerRemaining}} available · {{@root.progress.powerSpent}} spent / {{@root.progress.powerTotal}} · Level cap {{@root.progress.powerLimit}}</p>
+          </section>
+        {{/if}}
         {{#each groups}}
           <section class="sns-panel">
             <h2>{{label}}</h2>
@@ -143,6 +159,7 @@
                   {{#if @root.editable}}
                     {{#if equipment}}{{#if destroyed}}<span>Destroyed</span>{{else}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}{{/if}}
                     {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
+                    {{#if power}}<span>Lv. {{level}}</span><button type="button" data-action="advancePower" data-id="{{id}}">Upgrade</button>{{/if}}
                     {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
                     <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                   {{/if}}
@@ -157,6 +174,7 @@
             <h2>Adjustments and notes</h2>
 
             <div class="sns-fields">
+              <label>Power point adjustment <input name="system.powerBudgetAdjustment" type="number" value="{{@root.system.powerBudgetAdjustment}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Base Body Hardness <input type="number" min="0" name="system.baseHardness" value="{{@root.system.baseHardness}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Vitality maximum modifier <input type="number" name="system.vitalityBonus" value="{{@root.system.vitalityBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Reiatsu maximum modifier <input type="number" name="system.reiatsuBonus" value="{{@root.system.reiatsuBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>

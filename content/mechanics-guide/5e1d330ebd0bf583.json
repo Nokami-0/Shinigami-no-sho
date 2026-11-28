@@ -1,0 +1,51 @@
+{
+  "_id": "5e1d330ebd0bf583",
+  "_key": "!journal!5e1d330ebd0bf583",
+  "name": "Character building and progression",
+  "pages": [
+    {
+      "_id": "26b65bdd4235f9af",
+      "_key": "!journal.pages!5e1d330ebd0bf583.26b65bdd4235f9af",
+      "name": "Attributes, expertise and advancement",
+      "type": "text",
+      "sort": 0,
+      "text": {
+        "format": 1,
+        "content": "<p>Use Campaign Level to determine build budgets and limits. Attribute ratings drive combat skills and the starting value of expertise. Review trained-only entries and racial exceptions before allocating ranks. The actor displays purchased totals.</p><p><em>Core pp. 13–30</em></p>"
+      }
+    },
+    {
+      "_id": "a65113f308e8b5a9",
+      "_key": "!journal.pages!5e1d330ebd0bf583.a65113f308e8b5a9",
+      "name": "Power levels and custom techniques",
+      "type": "text",
+      "sort": 100000,
+      "text": {
+        "format": 1,
+        "content": "<p>Buy power levels with power points. Base purchase cost is one point per level and the cap is half Campaign Level rounded down. Build custom techniques from available Effects and use the parent power’s scaling. The Powers tab tracks spending by owned Power items. Techniques and effect items should be linked to their Power when their passive modifiers scale with its level.</p><p><em>Core pp. 79–85</em></p>"
+      }
+    },
+    {
+      "_id": "aaf15b7b8a5e8e11",
+      "_key": "!journal.pages!5e1d330ebd0bf583.aaf15b7b8a5e8e11",
+      "name": "Racial builds",
+      "type": "text",
+      "sort": 200000,
+      "text": {
+        "format": 1,
+        "content": "<p>Choose eligible racial powers and aptitudes. Hollows and Arrancar start on p. 195, Shinigami on p. 199, Humans and Fullbringers on p. 209, and Quincy on p. 222. Apply each lineage’s purchase restrictions and special requirements.</p><p><em>Core pp. 194–243</em></p>"
+      }
+    },
+    {
+      "_id": "809ccef28d354d86",
+      "_key": "!journal.pages!5e1d330ebd0bf583.809ccef28d354d86",
+      "name": "Equipment and compartments",
+      "type": "text",
+      "sort": 300000,
+      "text": {
+        "format": 1,
+        "content": "<p>Choose usable weapon and armor types and track compartments, weapon qualities, and ammunition. The Weapons and Armor compendium supplies a selection of editable records. Apply weapon-specific exceptions from the book.</p><p><em>Core pp. 172–193</em></p>"
+      }
+    }
+  ]
+}
