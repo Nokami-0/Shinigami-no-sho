@@ -64,12 +64,15 @@ export function releaseForm(system) {
 
 export function derive(system, passive = passiveBonuses([], false)) {
   const form = system.releases?.[releaseForm(system)];
-  const attr = Object.fromEntries(Object.entries(system.attributes).map(([key, value]) =>
+  const base = Object.fromEntries(Object.entries(system.attributes).map(([key, value]) =>
     [key, Math.max(0, value + (form?.attributes[key] ?? 0))]));
+  const size = system.creatureSize ?? {};
+  const attr = {...base, strength: Math.max(0, base.strength + (size.strength ?? 0)),
+    vigor: Math.max(0, base.vigor + (size.vigor ?? 0))};
   const combat = Object.fromEntries(Object.entries(COMBAT).map(([key, [,attribute]]) =>
-    [key, system.combatBase[key] + attr[attribute] + passive[key]]));
+    [key, system.combatBase[key] + base[attribute] + passive[key]]));
   const expertise = Object.fromEntries(Object.entries(EXPERTISE).map(([key, [,attribute]]) =>
-    [key, Math.ceil(attr[attribute] / 2) + system.expertiseRanks[key]]));
+    [key, Math.ceil(base[attribute] / 2) + system.expertiseRanks[key] + (key === "stealth" ? size.stealth ?? 0 : 0)]));
   return {attributes: attr, combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus + passive.initiative + (form?.initiative ?? 0),
     vitalityMax: Math.max(1, 10 + 3 * attr.vigor + 5 * system.campaignLevel + system.vitalityBonus + passive.vitality + (form?.vitality ?? 0)),
     reiatsuMax: Math.max(0, 10 + 3 * attr.spirit + system.reiatsuBonus + passive.reiatsu + (form?.reiatsu ?? 0))};

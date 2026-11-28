@@ -35,6 +35,8 @@
       <p>Initiative <strong>{{system.initiative}}</strong></p>
       <p>Dodge difficulty <strong>{{dodge}}</strong></p>
       <p>Release <strong>{{releaseLabel}}</strong></p>
+      <p>Melee reach <strong>{{system.creatureSize.reach}} m</strong></p>
+      {{#if system.creatureSize.movement}}<p>Size movement modifier <strong>{{system.creatureSize.movement}} m</strong></p>{{/if}}
       <p>Body Hardness <strong>{{system.bodyHardness}}</strong></p>
       {{#if system.absorptionMax}}<p>Bankai armor <strong>{{system.absorption}} / {{system.absorptionMax}}</strong></p>{{/if}}
       {{#if editable}}
@@ -192,6 +194,11 @@
 
             <div class="sns-fields">
               <label>Power point adjustment <input name="system.powerBudgetAdjustment" type="number" value="{{@root.system.powerBudgetAdjustment}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Size Strength modifier <input type="number" name="system.creatureSize.strength" value="{{@root.system.creatureSize.strength}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Size Vigor modifier <input type="number" name="system.creatureSize.vigor" value="{{@root.system.creatureSize.vigor}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Size Stealth modifier <input type="number" name="system.creatureSize.stealth" value="{{@root.system.creatureSize.stealth}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Size movement modifier (m) <input type="number" name="system.creatureSize.movement" value="{{@root.system.creatureSize.movement}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Melee reach (m) <input type="number" name="system.creatureSize.reach" value="{{@root.system.creatureSize.reach}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Base Body Hardness <input type="number" min="0" name="system.baseHardness" value="{{@root.system.baseHardness}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Vitality maximum modifier <input type="number" name="system.vitalityBonus" value="{{@root.system.vitalityBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Reiatsu maximum modifier <input type="number" name="system.reiatsuBonus" value="{{@root.system.reiatsuBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>

@@ -1,0 +1,96 @@
+{
+  "_id": "a725c49d412ae57b",
+  "_key": "!actors!a725c49d412ae57b",
+  "name": "Menos Grande (Gillian)",
+  "type": "npc",
+  "img": "systems/shinigami-no-sho/assets/tokens/menos-grande-gillian.webp",
+  "prototypeToken": {
+    "name": "Menos Grande (Gillian)",
+    "width": 3,
+    "height": 3,
+    "actorLink": false,
+    "texture": {
+      "src": "systems/shinigami-no-sho/assets/tokens/menos-grande-gillian.webp"
+    },
+    "bar1": {
+      "attribute": "vitality"
+    },
+    "bar2": {
+      "attribute": "reiatsu"
+    },
+    "disposition": -1
+  },
+  "system": {
+    "campaignLevel": 8,
+    "lineage": "Hollow",
+    "profile": {
+      "raceSize": "Gillian Hollow · Huge (4.8–9.6 m)"
+    },
+    "attributes": {
+      "strength": 8,
+      "dexterity": 3,
+      "agility": 2,
+      "perception": 5,
+      "intelligence": 2,
+      "vigor": 8,
+      "spirit": 8
+    },
+    "expertiseRanks": {
+      "athletics": 4,
+      "concentration": 4,
+      "control": 4,
+      "readiness": 4,
+      "search": 4,
+      "stealth": 4
+    },
+    "creatureSize": {
+      "strength": 3,
+      "vigor": 3,
+      "stealth": -2,
+      "movement": 6,
+      "reach": 3
+    },
+    "notes": "The Hollow Expansion encounter build. Huge size modifiers: core pp. 270–271. Use +1 Intimidation against differently sized targets as applicable. Menos Claws deal 7 base lethal damage. Cero uses the individual technique’s damage rules."
+  },
+  "items": [
+    {
+      "_id": "de979857ea504b3a",
+      "_key": "!actors.items!a725c49d412ae57b.de979857ea504b3a",
+      "name": "Menos Claws",
+      "type": "equipment",
+      "system": {
+        "weapon": true,
+        "weaponDamage": 1,
+        "equipped": true,
+        "action": "Standard",
+        "range": "3 m",
+        "description": "Natural weapon. Lethal. Base damage 7, including the Gillian’s +1 natural weapon damage."
+      }
+    },
+    {
+      "_id": "61be5d1f68c124c5",
+      "_key": "!actors.items!a725c49d412ae57b.61be5d1f68c124c5",
+      "name": "Cero",
+      "type": "power",
+      "system": {
+        "level": 4,
+        "source": "Core p. 198",
+        "description": "Cero 4. Use the Cero — Cannon technique for the attack details."
+      }
+    },
+    {
+      "_id": "f5f1cfc3d276f3d4",
+      "_key": "!actors.items!a725c49d412ae57b.f5f1cfc3d276f3d4",
+      "name": "Cero — Cannon",
+      "type": "technique",
+      "system": {
+        "level": 1,
+        "action": "Standard",
+        "range": "26 m",
+        "cost": 4,
+        "source": "Core pp. 87–88 and 198",
+        "description": "One creature. Roll Ranged Combat. Spend 1–4 Reiatsu for the corresponding level used. Base damage is 2 × level used + 2 (10 at full power). Use the Reiatsu prompt to choose the cost and resolve the custom damage formula at the table."
+      }
+    }
+  ]
+}

@@ -93,6 +93,10 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       vitality: resource(), reiatsu: resource(),
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
       powerBudgetAdjustment: integer(),
+      creatureSize: new SchemaField({
+        strength: integer(), vigor: integer(), stealth: integer(),
+        movement: integer(), reach: integer(1, {min: 0})
+      }),
       baseHardness: integer(0, {min: 0}),
       releases: new SchemaField({shikai: releaseSchema(), bankai: releaseSchema()}),
       shikaiActive: new BooleanField({initial: false}),

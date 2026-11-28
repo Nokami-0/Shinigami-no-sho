@@ -3,7 +3,7 @@
   "id": "shinigami-no-sho",
   "title": "Shinigami no Sho",
   "description": "Unofficial Foundry VTT adaptation of the English Shinigami no Sho rulebook and The World Beyond the East supplement. AI assisted with implementation.",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -89,9 +89,16 @@
       "path": "packs/mechanics-guide",
       "type": "JournalEntry",
       "system": "shinigami-no-sho"
+    },
+    {
+      "name": "hollows",
+      "label": "Hollow Bestiary",
+      "path": "packs/hollows",
+      "type": "Actor",
+      "system": "shinigami-no-sho"
     }
   ],
   "url": "https://github.com/Nokami-0/Shinigami-no-sho",
   "manifest": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/system.json",
-  "download": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/downloads/shinigami-no-sho-v0.1.10.zip"
+  "download": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/downloads/shinigami-no-sho-v0.1.11.zip"
 }
