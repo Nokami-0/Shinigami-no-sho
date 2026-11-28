@@ -13,6 +13,8 @@ For a manifest install, open **Setup → Game Systems → Install System** and p
 
 ## At the table
 
+- **Character profile**, **Armament and release**, and **Biography and traits** adapt the identity, weapon and narrative fields from the supplied Bleach character sheet. Use the existing gear, aptitude, power and technique lists for playable entries. This system uses Shinigami no Sho campaign levels, Vitality and Reiatsu. The PDF's D&D-style armor class, death saves and spell-slot mechanics require a different ruleset.
+
 - Click an attribute, combat skill, or expertise name to roll. Set a situational modifier or a difficulty in the prompt. Leave the difficulty blank to compare rolls manually.
 - Enter combat base scores and purchased expertise ranks in the editable fields. The adjacent totals update from the associated attributes. Combat uses the explicit formula on core page 23, since the character creation overview also prints a conflicting formula.
 - Use the core Combat Tracker to roll initiative. Resolve tied initiatives and shared NPC initiative manually.

@@ -8,6 +8,37 @@ const {ActorSheetV2, ItemSheetV2} = foundry.applications.sheets;
 const {HandlebarsApplicationMixin, DialogV2} = foundry.applications.api;
 const {DocumentSheetConfig} = foundry.applications.apps;
 
+const SHEET_FIELDS = {
+  profile: {
+    raceSize: "Race and size", alignment: "Alignment", background: "Background",
+    characterClass: "Class", archetype: "Archetype", factionRenown: "Faction and renown",
+    rankTitle: "Rank title", subFaction: "Sub-faction", pronouns: "Pronouns",
+    age: "Age", height: "Height", weight: "Weight"
+  },
+  armament: {
+    name: "Armament name", type: "Armament type", releaseCommand: "Release command",
+    details: "Armament details"
+  },
+  biography: {
+    backgroundFeature: "Background feature", personality: "Personality traits",
+    ideals: "Ideals", bonds: "Bonds", flaws: "Flaws", appearance: "Physical appearance",
+    backstory: "Character backstory", inventoryNotes: "Inventory notes", features: "Features and traits",
+    proficiencies: "Proficiencies"
+  }
+};
+
+function textFields(fields) {
+  return new SchemaField(Object.fromEntries(Object.keys(fields).map(key =>
+    [key, new StringField({initial: ""})])));
+}
+
+function sheetFields(system, group) {
+  return Object.entries(SHEET_FIELDS[group]).map(([key, label]) => ({
+    label, path: `system.${group}.${key}`, value: system[group][key],
+    multiline: group === "biography" || key === "details"
+  }));
+}
+
 function integer(initial = 0, options = {}) {
   return new NumberField({required: true, nullable: false, integer: true, initial, ...options});
 }
@@ -30,6 +61,9 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       campaignLevel: integer(4, {min: 1}),
       lineage: new StringField({initial: "Custom", choices: LINEAGES}),
       notes: new StringField({initial: ""}),
+      profile: textFields(SHEET_FIELDS.profile),
+      armament: textFields(SHEET_FIELDS.armament),
+      biography: textFields(SHEET_FIELDS.biography),
       attributes: fieldSet(ATTRIBUTES, 0, {min: 0}),
       combatBase: fieldSet(COMBAT, 3, {min: 0}),
       expertiseRanks: fieldSet(EXPERTISE, 0, {min: 0}),
@@ -162,6 +196,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
       lineages: LINEAGES,
+      sheetSections: [
+        {label: "Character profile", fields: sheetFields(system, "profile")},
+        {label: "Armament and release", fields: sheetFields(system, "armament")},
+        {label: "Biography and traits", fields: sheetFields(system, "biography")}
+      ],
       attributes: Object.entries(ATTRIBUTES).map(([key,label]) => ({key,label,value:system.attributes[key]})),
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]})),

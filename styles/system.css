@@ -44,3 +44,6 @@
   display: block; margin-bottom: 8px; font-weight: 600;
 }
 .shinigami-no-sho textarea { width: 100%; }
+
+.shinigami-no-sho .sns-profile label { display: grid; gap: 4px; align-content: start; }
+.shinigami-no-sho .sns-profile .sns-wide { grid-column: 1 / -1; }
