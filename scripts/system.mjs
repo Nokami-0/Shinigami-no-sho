@@ -4,6 +4,14 @@ import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState,
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
 const INITIATIVE_FORMULA = "1d8 + @initiative";
+const ACTOR_TABS = {
+  main: "Main", inventory: "Inventory", powers: "Powers",
+  techniques: "Techniques", databook: "Databook", settings: "Settings"
+};
+const ITEM_TAB = {
+  equipment: "inventory", power: "powers", technique: "techniques",
+  aptitude: "main", condition: "main", lineage: "databook"
+};
 const ROUND_ACTIONS = {standard: "Standard", move: "Move", partial: "Partial"};
 const {NumberField, StringField, SchemaField, BooleanField} = foundry.data.fields;
 const {ActorSheetV2, ItemSheetV2} = foundry.applications.sheets;
@@ -166,6 +174,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     form: {submitOnChange: true, closeOnSubmit: false},
     window: {resizable: true},
     actions: {
+      actorTab: ShinigamiActorSheet.actorTab,
       roll: ShinigamiActorSheet.roll,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
@@ -182,6 +191,8 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   };
 
   static PARTS = {main: {template: `${ROOT}/templates/actor.hbs`, scrollable: [".sns-scroll"]}};
+
+  activeActorTab = "main";
 
   _prepareSubmitData(event, form, formData, updateData) {
     const data = super._prepareSubmitData(event, form, formData, updateData);
@@ -201,7 +212,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
           equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type)}))
     }));
-    return {...context, actor, system, editable: this.isEditable,
+    const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
+      const active = id === this.activeActorTab;
+      return {id, label, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
+    });
+    return {...context, actor, system, editable: this.isEditable, tabs,
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
@@ -214,8 +229,23 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ],
       attributes: Object.entries(ATTRIBUTES).map(([key,label]) => ({key,label,value:system.attributes[key]})),
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
-      expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]})),
-      groups};
+      expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
+    };
+  }
+
+  static actorTab(_event, target) {
+    const tab = target.dataset.tab;
+    if (!Object.hasOwn(ACTOR_TABS, tab)) return;
+    this.activeActorTab = tab;
+    const shell = target.closest(".sns-actor-shell");
+    for (const button of shell.querySelectorAll("[data-action=actorTab]")) {
+      if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    for (const panel of shell.querySelectorAll("[data-sheet-panel]")) {
+      panel.hidden = panel.dataset.sheetPanel !== tab;
+    }
+    shell.querySelector(".sns-scroll").scrollTop = 0;
   }
 
   static async roll(_event, target) {

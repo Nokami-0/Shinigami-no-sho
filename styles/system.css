@@ -47,3 +47,52 @@
 
 .shinigami-no-sho .sns-profile label { display: grid; gap: 4px; align-content: start; }
 .shinigami-no-sho .sns-profile .sns-wide { grid-column: 1 / -1; }
+
+.shinigami-no-sho .sns-actor-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
+.shinigami-no-sho .sns-actor-shell .sns-scroll {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding: 8px 0 0;
+}
+.shinigami-no-sho .sns-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #983b34;
+}
+.shinigami-no-sho .sns-navigation button { flex: 1 1 auto; }
+.shinigami-no-sho .sns-navigation button[aria-current="page"] {
+  background: #843530;
+  border-color: #843530;
+  color: #fff9f0;
+  font-weight: 700;
+}
+.shinigami-no-sho .sns-tab-panel[hidden] { display: none; }
+.shinigami-no-sho .sns-main-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  align-items: start;
+  gap: 8px;
+}
+.shinigami-no-sho .sns-panel {
+  min-width: 0;
+  margin-bottom: 8px;
+  padding: 9px;
+  border: 1px solid #c9bcac;
+  border-radius: 5px;
+  background: #fcf8f0;
+}
+.shinigami-no-sho .sns-panel h2 {
+  margin: 0 0 8px;
+  color: #652a27;
+  font-size: 1rem;
+  font-weight: 700;
+}

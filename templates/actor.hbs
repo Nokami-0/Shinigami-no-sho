@@ -1,4 +1,4 @@
-<div class="sns-scroll">
+<div class="sns-actor-shell">
   <header class="sns-hero">
     <img class="sns-portrait" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
     <div>
@@ -37,100 +37,123 @@
     </section>
   </div>
 
-  <details open>
-    <summary>Combat actions</summary>
-    {{#each roundActions}}
-      <button type="button" data-action="roundAction" data-key="{{key}}" aria-pressed="{{spent}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}} · {{#if spent}}Spent{{else}}Ready{{/if}}</button>
+  <nav class="sns-navigation" aria-label="Actor sheet sections">
+    {{#each tabs}}
+      <button type="button" data-action="actorTab" data-tab="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{label}}</button>
     {{/each}}
-    {{#if editable}}
-      <button type="button" data-action="roundAction" data-key="complete" {{#if system.spentActions.standard}}disabled{{else}}{{#if system.spentActions.move}}disabled{{/if}}{{/if}}>Spend Complete</button>
-      <button type="button" data-action="roundAction" data-key="reset">Reset for new round</button>
-      <button type="button" data-action="attack">Roll attack</button>
-    {{/if}}
-  </details>
+  </nav>
 
-  <details open>
-    <summary>Attributes and combat</summary>
-    <div class="sns-stats">
-      {{#each attributes}}
-      <div class="sns-stat">
-        <button type="button" data-action="roll" data-group="attributes" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
-        <input type="number" min="0" name="system.attributes.{{key}}" value="{{value}}" aria-label="{{label}}" {{#unless @root.editable}}disabled{{/unless}}>
-      </div>
-      {{/each}}
-    </div>
-    <div class="sns-stats">
-      {{#each combat}}
-      <div class="sns-stat">
-        <button type="button" data-action="roll" data-group="combat" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
-        <input type="number" min="0" name="system.combatBase.{{key}}" value="{{base}}" aria-label="{{label}} base" title="Base value" {{#unless @root.editable}}disabled{{/unless}}>
-        <strong title="Total accuracy">{{value}}</strong>
-      </div>
-      {{/each}}
-    </div>
-  </details>
+  <div class="sns-scroll">
+    {{#each tabs}}
+      <section class="sns-tab-panel" data-sheet-panel="{{id}}" aria-label="{{label}}" {{#unless active}}hidden{{/unless}}>
+        {{#if (eq id "main")}}
+          <div class="sns-main-columns">
+            <div>
+              <section class="sns-panel">
+                <h2>Attributes and combat</h2>
 
-  <details open>
-    <summary>Expertise</summary>
-    <div class="sns-stats">
-      {{#each expertise}}
-      <div class="sns-stat">
-        <button type="button" data-action="roll" data-group="expertise" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
-        <input type="number" min="0" name="system.expertiseRanks.{{key}}" value="{{rank}}" aria-label="{{label}} purchased ranks" title="Purchased ranks" {{#unless @root.editable}}disabled{{/unless}}>
-        <strong title="Total accuracy">{{value}}</strong>
-      </div>
-      {{/each}}
-    </div>
-  </details>
+                <div class="sns-stats">
+                  {{#each @root.attributes}}
+                    <div class="sns-stat">
+                      <button type="button" data-action="roll" data-group="attributes" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
+                      <input type="number" min="0" name="system.attributes.{{key}}" value="{{value}}" aria-label="{{label}}" {{#unless @root.editable}}disabled{{/unless}}>
+                    </div>
+                  {{/each}}
+                </div>
+                <div class="sns-stats">
+                  {{#each @root.combat}}
+                    <div class="sns-stat">
+                      <button type="button" data-action="roll" data-group="combat" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
+                      <input type="number" min="0" name="system.combatBase.{{key}}" value="{{base}}" aria-label="{{label}} base" title="Base value" {{#unless @root.editable}}disabled{{/unless}}>
+                      <strong title="Total accuracy">{{value}}</strong>
+                    </div>
+                  {{/each}}
+                </div>
+              </section>
+              <section class="sns-panel">
+                <h2>Combat actions</h2>
 
-  {{#each sheetSections}}
-  <details class="sns-profile">
-    <summary>{{label}}</summary>
-    <div class="sns-fields">
-      {{#each fields}}
-        {{#if multiline}}
-          <label class="sns-wide">{{label}}
-            <textarea name="{{path}}" rows="3" {{#unless @root.editable}}disabled{{/unless}}>{{value}}</textarea>
-          </label>
-        {{else}}
-          <label>{{label}}
-            <input type="text" name="{{path}}" value="{{value}}" {{#unless @root.editable}}disabled{{/unless}}>
-          </label>
+                {{#each @root.roundActions}}
+                  <button type="button" data-action="roundAction" data-key="{{key}}" aria-pressed="{{spent}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}} · {{#if spent}}Spent{{else}}Ready{{/if}}</button>
+                {{/each}}
+                {{#if @root.editable}}
+                  <button type="button" data-action="roundAction" data-key="complete" {{#if @root.system.spentActions.standard}}disabled{{else}}{{#if @root.system.spentActions.move}}disabled{{/if}}{{/if}}>Spend Complete</button>
+                  <button type="button" data-action="roundAction" data-key="reset">Reset for new round</button>
+                  <button type="button" data-action="attack">Roll attack</button>
+                {{/if}}
+              </section>
+            </div>
+            <section class="sns-panel">
+              <h2>Expertise</h2>
+
+              <div class="sns-stats">
+                {{#each @root.expertise}}
+                  <div class="sns-stat">
+                    <button type="button" data-action="roll" data-group="expertise" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
+                    <input type="number" min="0" name="system.expertiseRanks.{{key}}" value="{{rank}}" aria-label="{{label}} purchased ranks" title="Purchased ranks" {{#unless @root.editable}}disabled{{/unless}}>
+                    <strong title="Total accuracy">{{value}}</strong>
+                  </div>
+                {{/each}}
+              </div>
+            </section>
+          </div>
         {{/if}}
-      {{/each}}
-    </div>
-  </details>
-  {{/each}}
+        {{#if (eq id "databook")}}
+          {{#each @root.sheetSections}}
+            <section class="sns-panel sns-profile">
+              <h2>{{label}}</h2>
+              <div class="sns-fields">
+                {{#each fields}}
+                  {{#if multiline}}
+                    <label class="sns-wide">{{label}}
+                      <textarea name="{{path}}" rows="3" {{#unless @root.editable}}disabled{{/unless}}>{{value}}</textarea>
+                    </label>
+                  {{else}}
+                    <label>{{label}}
+                      <input type="text" name="{{path}}" value="{{value}}" {{#unless @root.editable}}disabled{{/unless}}>
+                    </label>
+                  {{/if}}
+                {{/each}}
+              </div>
+            </section>
+          {{/each}}
 
-  {{#each groups}}
-  <details open>
-    <summary>{{label}}</summary>
-    {{#if @root.editable}}<button type="button" data-action="addItem" data-type="{{type}}">Add {{label}}</button>{{/if}}
-    <ul class="sns-items">
-      {{#each items}}
-      <li data-item-id="{{id}}" draggable="true">
-        <img src="{{img}}" alt="">
-        <button class="sns-item-name" type="button" data-action="editItem" data-id="{{id}}">{{name}}</button>
-        {{#if action}}<span>{{action}}</span>{{/if}}
-        {{#if @root.editable}}
-          {{#if equipment}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}
-          {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
-          {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
-          <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         {{/if}}
-      </li>
-      {{/each}}
-    </ul>
-  </details>
-  {{/each}}
+        {{#each groups}}
+          <section class="sns-panel">
+            <h2>{{label}}</h2>
+            {{#if @root.editable}}<button type="button" data-action="addItem" data-type="{{type}}">Add {{label}}</button>{{/if}}
+            <ul class="sns-items">
+              {{#each items}}
+                <li data-item-id="{{id}}" draggable="true">
+                  <img src="{{img}}" alt="">
+                  <button class="sns-item-name" type="button" data-action="editItem" data-id="{{id}}">{{name}}</button>
+                  {{#if action}}<span>{{action}}</span>{{/if}}
+                  {{#if @root.editable}}
+                    {{#if equipment}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}
+                    {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
+                    {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
+                    <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                  {{/if}}
+                </li>
+              {{/each}}
+            </ul>
+          </section>
+        {{/each}}
 
-  <details>
-    <summary>Adjustments and notes</summary>
-    <div class="sns-fields">
-      <label>Vitality maximum modifier <input type="number" name="system.vitalityBonus" value="{{system.vitalityBonus}}" {{#unless editable}}disabled{{/unless}}></label>
-      <label>Reiatsu maximum modifier <input type="number" name="system.reiatsuBonus" value="{{system.reiatsuBonus}}" {{#unless editable}}disabled{{/unless}}></label>
-      <label>Initiative modifier <input type="number" name="system.initiativeBonus" value="{{system.initiativeBonus}}" {{#unless editable}}disabled{{/unless}}></label>
-    </div>
-    <label>Notes <textarea name="system.notes" rows="5" {{#unless editable}}disabled{{/unless}}>{{system.notes}}</textarea></label>
-  </details>
+        {{#if (eq id "settings")}}
+          <section class="sns-panel">
+            <h2>Adjustments and notes</h2>
+
+            <div class="sns-fields">
+              <label>Vitality maximum modifier <input type="number" name="system.vitalityBonus" value="{{@root.system.vitalityBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Reiatsu maximum modifier <input type="number" name="system.reiatsuBonus" value="{{@root.system.reiatsuBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+              <label>Initiative modifier <input type="number" name="system.initiativeBonus" value="{{@root.system.initiativeBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+            </div>
+            <label>Notes <textarea name="system.notes" rows="5" {{#unless @root.editable}}disabled{{/unless}}>{{@root.system.notes}}</textarea></label>
+          </section>
+        {{/if}}
+      </section>
+    {{/each}}
+  </div>
 </div>

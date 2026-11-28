@@ -15,6 +15,10 @@ For a manifest install, open **Setup → Game Systems → Install System** and p
 
 Create a Character or NPC, set the campaign level and enter the attributes. A new campaign level 4 actor with Vigor 0 and Spirit 0 starts at 30 Vitality and 10 Reiatsu. Put the actor’s token on a scene and add it to combat to roll initiative. Click an attribute on the sheet to roll a check, then drag a power from a compendium and open it to review its effect before spending Reiatsu.
 
+## Actor sheet tabs
+
+The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main holds attributes, combat, expertise, aptitudes and conditions. Inventory holds equipment, Powers and Techniques have separate lists, Databook holds profile, armament, biography and lineage, and Settings holds adjustments and notes.
+
 ## At the table
 
 - Mark Standard, Move and Partial actions as spent as needed. Complete spends Standard and Move. Reset the tracker once per new round. Free actions, reactions, swaps and rule exceptions are adjudicated at the table.
