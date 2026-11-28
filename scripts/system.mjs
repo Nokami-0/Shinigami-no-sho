@@ -232,6 +232,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     window: {resizable: true},
     actions: {
       actorTab: ShinigamiActorSheet.actorTab,
+      importEditableActor: ShinigamiActorSheet.importEditableActor,
       roll: ShinigamiActorSheet.roll,
       defend: ShinigamiActorSheet.defend,
       advancePower: ShinigamiActorSheet.advancePower,
@@ -281,6 +282,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return {id, label, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
     });
     return {...context, actor, system, editable: this.isEditable, tabs, progress,
+      canImportEditableActor: Boolean(globalThis.game?.user?.isGM && actor.pack),
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
@@ -307,6 +309,20 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     };
   }
 
+  static async importEditableActor() {
+    const actor = this.document;
+    if (!game.user.isGM || !actor.pack || this.importingActor) return;
+    const pack = game.packs.get(actor.pack);
+    if (!pack) return ui.notifications.warn("Actor compendium is unavailable.");
+    this.importingActor = true;
+    try {
+      const imported = await game.actors.importFromCompendium(pack, actor.id);
+      await imported?.sheet?.render({force: true});
+    } finally {
+      this.importingActor = false;
+    }
+  }
+
   static actorTab(_event, target) {
     const tab = target.dataset.tab;
     if (!Object.hasOwn(ACTOR_TABS, tab)) return;
@@ -319,7 +335,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const panel of shell.querySelectorAll("[data-sheet-panel]")) {
       panel.hidden = panel.dataset.sheetPanel !== tab;
     }
-    shell.querySelector(".sns-scroll").scrollTop = 0;
+    shell.scrollTop = Math.min(shell.scrollTop, shell.querySelector(".sns-navigation").offsetTop);
   }
 
   static async roll(_event, target) {

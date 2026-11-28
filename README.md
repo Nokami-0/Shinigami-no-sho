@@ -59,3 +59,5 @@ The manifest is `system.json`. Data models and Foundry sheet behavior are in `sc
 ## Credits
 
 Original *Shinigami no Sho* credits include Juan Pablo, Bruno Chagas (BrSama), Lucas (Tazrex), and the contributors credited in the supplied rulebooks. The core book credits Diego “Fesant” Silva for *Shinobi no Sho*, and *Bleach* is by Tite Kubo. Consult the original PDFs for their full credits and licensing notices. This fan implementation uses Foundry's built-in icons.
+
+GMs can open a compendium actor and click **Import editable actor** to create and open a world copy. A world actor can be edited on its sheet with normal Foundry ownership permissions. The full actor sheet scrolls in short windows.

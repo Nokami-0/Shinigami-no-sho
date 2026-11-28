@@ -1,4 +1,4 @@
-<div class="sns-actor-shell">
+<div class="sns-actor-shell sns-scroll">
   <header class="sns-hero">
     <img class="sns-portrait" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
     <div>
@@ -48,13 +48,16 @@
     </section>
   </div>
 
+  {{#if canImportEditableActor}}
+    <button type="button" data-action="importEditableActor">Import editable actor</button>
+  {{/if}}
   <nav class="sns-navigation" aria-label="Actor sheet sections">
     {{#each tabs}}
       <button type="button" data-action="actorTab" data-tab="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{label}}</button>
     {{/each}}
   </nav>
 
-  <div class="sns-scroll">
+  <div class="sns-tab-content">
     {{#each tabs}}
       <section class="sns-tab-panel" data-sheet-panel="{{id}}" aria-label="{{label}}" {{#unless active}}hidden{{/unless}}>
         {{#if (eq id "main")}}
