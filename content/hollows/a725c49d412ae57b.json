@@ -50,7 +50,11 @@
       "movement": 6,
       "reach": 3
     },
-    "notes": "The Hollow Expansion encounter build. Huge size modifiers: core pp. 270–271. Use +1 Intimidation against differently sized targets as applicable. Menos Claws deal 7 base lethal damage. Cero uses the individual technique’s damage rules."
+    "notes": "The Hollow Expansion encounter build. Huge size modifiers: core pp. 270–271. Use +1 Intimidation against differently sized targets as applicable. Menos Claws deal 7 base lethal damage. Cero uses the individual technique’s damage rules.",
+    "hollow": {
+      "enabled": true,
+      "stage": "gillian"
+    }
   },
   "items": [
     {
@@ -60,11 +64,12 @@
       "type": "equipment",
       "system": {
         "weapon": true,
-        "weaponDamage": 1,
+        "weaponDamage": 0,
         "equipped": true,
         "action": "Standard",
         "range": "3 m",
-        "description": "Natural weapon. Lethal. Base damage 7, including the Gillian’s +1 natural weapon damage."
+        "description": "Natural weapon. Lethal. Base damage 7, including the Gillian’s +1 natural weapon damage.",
+        "hollowNatural": true
       }
     },
     {

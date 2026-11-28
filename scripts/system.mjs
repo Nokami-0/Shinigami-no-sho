@@ -1,3 +1,4 @@
+import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
   applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm} from "./rules.mjs";
 
@@ -93,6 +94,20 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       vitality: resource(), reiatsu: resource(),
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
       powerBudgetAdjustment: integer(),
+      hollow: new SchemaField({
+        enabled: new BooleanField({initial: false}),
+        stage: new StringField({initial: "base", choices: Object.keys(HOLLOW_STAGES)}),
+        origin: new StringField({initial: "", blank: true}),
+        adaptation: new StringField({initial: "", blank: true}),
+        mastery: new StringField({initial: "", blank: true}),
+        feedings: integer(0, {min: 0, max: 3}),
+        hunger: integer(0, {min: 0}),
+        attempted: new BooleanField({initial: false}),
+        mindless: new BooleanField({initial: false}),
+        fedThisScene: new BooleanField({initial: false}),
+        adaptationUsed: new BooleanField({initial: false}),
+        masteryUsed: new BooleanField({initial: false})
+      }),
       creatureSize: new SchemaField({
         strength: integer(), vigor: integer(), stealth: integer(),
         movement: integer(), reach: integer(1, {min: 0})
@@ -111,6 +126,12 @@ class CharacterData extends foundry.abstract.TypeDataModel {
 
   prepareDerivedData() {
     const passive = passiveBonuses(this.parent?.items ?? [], this.bankaiActive);
+    const hollow = hollowProgress(this);
+    if (hollow?.adaptationLabel && hollow.adaptation === "reflexes") {
+      passive.read += 1;
+      passive.initiative += 1;
+    }
+    if (hollow?.adaptationLabel && hollow.adaptation === "hide") passive.hardness = Math.max(1, passive.hardness);
     const stats = derive(this, passive);
     this.effectiveAttributes = stats.attributes;
     this.bodyHardness = Math.max(this.baseHardness, passive.hardness, this.releases[releaseForm(this)]?.hardness ?? 0);
@@ -136,6 +157,7 @@ class EntryData extends foundry.abstract.TypeDataModel {
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       purchaseAdjustment: integer(),
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
+      hollowNatural: new BooleanField({initial: false}),
       weapon: new BooleanField({initial: false}),
       weaponDamage: integer(0, {min: 0}),
       critical: integer(15, {min: 4, max: 15}),
@@ -236,6 +258,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       roll: ShinigamiActorSheet.roll,
       defend: ShinigamiActorSheet.defend,
       advancePower: ShinigamiActorSheet.advancePower,
+      hollow: ShinigamiActorSheet.hollow,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -256,6 +279,10 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static PARTS = {main: {template: `${ROOT}/templates/actor.hbs`, scrollable: [".sns-scroll"]}};
 
   activeActorTab = "main";
+
+  get canEditActor() {
+    return this.isEditable && (!this.document.system.hollow?.mindless || Boolean(globalThis.game?.user?.isGM));
+  }
 
   _prepareSubmitData(event, form, formData, updateData) {
     const data = super._prepareSubmitData(event, form, formData, updateData);
@@ -281,7 +308,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const active = id === this.activeActorTab;
       return {id, label, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
     });
-    return {...context, actor, system, editable: this.isEditable, tabs, progress,
+    return {...context, actor, system, editable: this.canEditActor, tabs, progress,
+      hollow: hollowProgress(system),
+      manageHollow: Boolean(globalThis.game?.user?.isGM && this.canEditActor),
       canImportEditableActor: Boolean(globalThis.game?.user?.isGM && actor.pack),
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
@@ -339,7 +368,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async roll(_event, target) {
-    if (!this.document.isOwner) return;
+    if (!this.document.isOwner || (this.document.system.hollow?.mindless && !globalThis.game?.user?.isGM)) return;
     const {group, key} = target.dataset;
     const labels = group === "attributes" ? ATTRIBUTES : group === "combat" ? COMBAT : EXPERTISE;
     const label = labels[key];
@@ -348,7 +377,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async defend(_event, target) {
     const actor = this.document;
-    if (!actor.isOwner) return;
+    if (!actor.isOwner || (actor.system.hollow?.mindless && !globalThis.game?.user?.isGM)) return;
     const {combat} = actor.system;
     switch (target.dataset.defense) {
       case "block":
@@ -364,7 +393,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async advancePower(_event, target) {
-    if (!this.isEditable || this.pendingUpgrade) return;
+    if (!this.canEditActor || this.pendingUpgrade) return;
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (item?.type !== "power") return;
@@ -382,9 +411,110 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
   }
 
+  static async hollow(_event, target) {
+    if (!this.canEditActor || this.pendingHollow) return;
+    const actor = this.document;
+    const key = target.dataset.hollow;
+    const gm = Boolean(globalThis.game?.user?.isGM);
+    const state = hollowProgress(actor.system);
+    if (key === "enable" && gm && !state && actor.system.lineage === "Hollow") {
+      if (actor.system.campaignLevel < 4) return ui.notifications.warn("Base Hollow requires Campaign Level 4.");
+      await actor.update({"system.hollow.enabled": true});
+      return;
+    }
+    if (!state || (!gm && !["regeneration", "cero", "denial", "recovery"].includes(key))) return;
+    this.pendingHollow = true;
+    try {
+      let changes = {};
+      let result;
+      const next = (stage, size, extra = {}) => ({
+        "system.hollow.stage": stage, "system.hollow.feedings": 0, "system.hollow.hunger": 0,
+        ...Object.fromEntries(Object.entries(HOLLOW_SIZES[size]).map(([k,v]) => [`system.creatureSize.${k}`, v])),
+        "system.profile.raceSize": `${HOLLOW_STAGES[stage]} · ${size}`, ...extra
+      });
+      if (key === "feed" && state.canFeed) {
+        changes = {"system.hollow.hunger": 0, "system.hollow.fedThisScene": true,
+          "system.hollow.feedings": Math.min(3, state.feedings + 1)};
+      } else if (key === "scene") {
+        changes = {"system.hollow.fedThisScene": false, "system.hollow.adaptationUsed": false, "system.hollow.masteryUsed": false};
+      } else if (key === "days" && state.trackHunger) {
+        const fields = await dialog("Advance hunger", '<label>Days since last update <input type="number" min="1" name="days" value="1"></label>');
+        const days = checkedInteger(fields?.days);
+        if (!(days > 0)) return;
+        changes["system.hollow.hunger"] = state.hunger + days;
+      } else if (key === "evolve" && state.canEvolve) {
+        const choices = (map, name) => '<select name="' + name + '">' + Object.entries(map)
+          .map(([id, label]) => '<option value="' + id + '">' + label + '</option>').join("") + '</select>';
+        const fields = await dialog("Resolve completed Hollow trial",
+          '<p>Confirm the scene has ended and the GM has approved the stage trial.</p>' +
+          (state.stage === "gillian" ? '<label>Size ' + choices({Medium:"Medium",Large:"Large"},"size") + '</label>'
+            + (state.adaptation ? "" : '<label>Adaptation ' + choices(HOLLOW_ADAPTATIONS,"adaptation") + '</label>')
+            : state.stage === "adjuchas" ? '<label>Mastery on success ' + choices(HOLLOW_MASTERIES,"mastery") + '</label>' : ""));
+        if (!fields) return;
+        if (state.stage === "base") changes = next("gillian", "Huge");
+        if (state.stage === "gillian" && ["Medium","Large"].includes(fields.size)) {
+          const adaptation = state.adaptation || fields.adaptation;
+          if (!Object.hasOwn(HOLLOW_ADAPTATIONS, adaptation)) return;
+          changes = next("adjuchas", fields.size, {"system.hollow.adaptation": adaptation});
+        }
+        if (state.stage === "adjuchas" && Object.hasOwn(HOLLOW_MASTERIES, fields.mastery)) {
+          if (!hollowProgress(actor.system)?.canEvolve || actor.system.hollow.stage !== "adjuchas") return;
+          const roll = await new foundry.dice.Roll("2d8 + @spirit", {spirit: actor.system.effectiveAttributes.spirit}).evaluate();
+          const passed = ["Success", "Automatic success"].includes(checkResult(roll.dice[0].total, actor.system.effectiveAttributes.spirit, 28));
+          changes = passed ? next("vasto", "Medium", {"system.hollow.mastery": fields.mastery}) : {};
+          changes["system.hollow.attempted"] = true;
+          result = {roll, flavor: passed ? "Vasto Lorde breakthrough · Success" : "Vasto Lorde breakthrough · Failed, attempt spent"};
+        }
+      } else if (key === "regress" && state.regressionDue) {
+        const confirmed = await DialogV2.confirm({window:{title:"Resolve Gillian regression"},
+          content:"<p>Confirm the scene has ended and the Adjuchas has gone at least 14 days without feeding.</p>", rejectClose:false});
+        if (!confirmed || !hollowProgress(actor.system)?.regressionDue) return;
+        const spirit = actor.system.effectiveAttributes.spirit;
+        const roll = await new foundry.dice.Roll("2d8 + @spirit",{spirit}).evaluate();
+        const passed = ["Success", "Automatic success"].includes(checkResult(roll.dice[0].total, spirit, 21));
+        changes = next("gillian","Huge",{"system.hollow.mindless": !passed});
+        result = {roll, flavor: passed ? "Identity check · Self-aware Gillian" : "Identity check · Mindless Gillian, GM control"};
+      } else if (key === "arrancar" && state.canBreakMask) {
+        if (!await DialogV2.confirm({window:{title:"Break the mask"},
+          content:"<p>Become Arrancar and leave Hollow feeding progression?</p>",rejectClose:false})) return;
+        changes = {"system.lineage":"Arrancar","system.hollow.stage":"arrancar","system.hollow.origin":state.stage,
+          "system.hollow.hunger":0,"system.hollow.feedings":0};
+      } else if (key === "regeneration" && state.adaptationLabel && state.adaptation === "regeneration" && !state.adaptationUsed) {
+        const {vitality, reiatsu, spentActions, effectiveAttributes} = actor.system;
+        if (vitality.value <= 0 || reiatsu.value < 4 || spentActions.standard) return ui.notifications.warn("Requires consciousness, 4 Reiatsu, and a Standard Action.");
+        changes = {"system.reiatsu.value":reiatsu.value-4,"system.spentActions.standard":true,
+          "system.vitality.value":Math.min(vitality.max,vitality.value+Math.ceil(effectiveAttributes.vigor/2)),
+          "system.hollow.adaptationUsed":true};
+      } else if (state.masteryLabel && state.mastery === key && !state.masteryUsed) {
+        changes["system.hollow.masteryUsed"] = true;
+        if (key === "denial") {
+          if (actor.system.reiatsu.value < 3) return ui.notifications.warn("Insufficient Reiatsu.");
+          changes["system.reiatsu.value"] = actor.system.reiatsu.value - 3;
+          result = {roll:await new foundry.dice.Roll("2d8 + @accuracy",{accuracy:actor.system.combat.read}).evaluate(),
+            flavor:"Predator’s Denial · Keep this Read Movement result"};
+        }
+        if (key === "recovery") changes["system.reiatsu.value"] = Math.min(actor.system.reiatsu.max,actor.system.reiatsu.value+4);
+        if (key === "cero") result = {flavor:"Perfected Cero · Add +2 base damage to this Cero; pay its normal cost."};
+      }
+      if (!Object.keys(changes).length) return;
+      await actor.update(changes);
+      const size = changes["system.profile.raceSize"]?.split(" · ").at(-1);
+      if (size) {
+        const width = {Medium:1,Large:2,Huge:3}[size];
+        if (!actor.isToken) await actor.update({"prototypeToken.width":width,"prototypeToken.height":width});
+        const tokens = actor.isToken ? [actor.token] : actor.getActiveTokens(true,true);
+        await Promise.all(tokens.filter(Boolean).map(token => token.update({width,height:width})));
+      }
+      if (result?.roll) await result.roll.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor}),flavor:result.flavor});
+      else if (result) await announce(actor,result.flavor,"Hollow mastery");
+    } finally {
+      this.pendingHollow = false;
+    }
+  }
+
   static async attack(_event, target) {
     const actor = this.document;
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const weapon = target.dataset.id ? actor.items.get(target.dataset.id) : null;
     if (target.dataset.id && (!weapon || !weapon.system.weapon || !weapon.system.equipped)) return;
     const fields = await dialog(weapon?.name ?? "Attack damage", `
@@ -392,7 +522,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         <option value="ranged">Ranged</option><option value="kidou">Standard Kidō / elemental</option></select></label>
       <label>Accuracy modifier <input name="modifier" type="number" value="0"></label>
       <label>Defense difficulty (optional) <input name="difficulty" type="number"></label>
-      <label>Weapon damage or power level <input name="weaponDamage" type="number" min="0" value="${weapon?.system.weaponDamage ?? 0}"></label>
+      <label>Weapon damage or power level <input name="weaponDamage" type="number" min="0" value="${(weapon?.system.weaponDamage ?? 0) + (weapon?.system.hollowNatural ? hollowProgress(actor.system)?.naturalDamage ?? 0 : 0)}"></label>
       <label>Base damage modifier <input name="bonus" type="number" value="0"></label>
       <label>Fixed damage <input name="fixed" type="number" min="0" value="0"></label>
       <label>Critical threshold <input name="critical" type="number" min="4" max="15" value="${weapon?.system.critical ?? 15}"></label>`);
@@ -422,7 +552,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async roundAction(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     const key = target.dataset.key;
     const spent = actor.system.spentActions;
@@ -441,7 +571,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async addItem(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const type = target.dataset.type;
     if (!Object.hasOwn(ITEM_TYPES, type)) return;
     const [item] = await this.document.createEmbeddedDocuments("Item", [{name: `New ${ITEM_TYPES[type]}`, type}]);
@@ -449,7 +579,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async deleteItem(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const item = this.document.items.get(target.dataset.id);
     if (item && await DialogV2.confirm({window: {title: "Delete entry"}, content: "<p>Remove this entry from the actor?</p>", rejectClose: false})) {
       await item.delete();
@@ -457,13 +587,13 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async equip(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const item = this.document.items.get(target.dataset.id);
     if (item?.type === "equipment" && !item.system.destroyed) await item.update({"system.equipped": !item.system.equipped});
   }
 
   static async useItem(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (!item || item.system.passive?.enabled || !["power","technique"].includes(item.type)) return;
@@ -482,7 +612,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async transform(_event, target) {
-    if (!this.isEditable || this.pendingRelease) return;
+    if (!this.canEditActor || this.pendingRelease) return;
     const actor = this.document;
     const form = target.dataset.form;
     if (form !== "sealed" && !Object.hasOwn(RELEASES, form)) return;
@@ -532,7 +662,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async receiveAttack() {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     const values = await dialog("Apply incoming attack", `
       <label>Base damage <input name="base" type="number" min="0" value="0"></label>
@@ -556,7 +686,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async vitality(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const heal = target.dataset.mode === "heal";
     const fields = await dialog(heal ? "Heal Vitality" : "Apply lethal damage",
       '<label>Amount <input type="number" name="amount" min="1" step="1" required></label>');
@@ -565,7 +695,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async rest() {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     if (actor.system.vitality.value <= -21) return ui.notifications.warn("A dead character cannot recover by resting.");
     if (!await DialogV2.confirm({window: {title:"Full night's rest"}, content:"<p>Recover Vitality and Reiatsu after at least eight hours of uninterrupted sleep.</p>", rejectClose:false})) return;
@@ -577,7 +707,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async stabilize() {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     if (vitalityState(actor.system.vitality.value) === "Dying") {
       await actor.update({"system.stabilized": !actor.system.stabilized});
@@ -585,7 +715,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async bleeding(_event, target) {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     const {bleedingStacks} = actor.system;
     switch (target.dataset.mode) {
@@ -602,7 +732,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async bleed() {
-    if (!this.isEditable) return;
+    if (!this.canEditActor) return;
     const actor = this.document;
     if (vitalityState(actor.system.vitality.value) === "Dying" && !actor.system.stabilized) await actor.changeVitality(-2);
   }

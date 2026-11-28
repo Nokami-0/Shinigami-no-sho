@@ -17,6 +17,7 @@
     <label><input type="checkbox" name="system.destroyed" {{#if system.destroyed}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Destroyed</label>
     <label><input type="checkbox" name="system.weapon" {{#if system.weapon}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Weapon</label>
     {{#if system.weapon}}
+      <label><input type="checkbox" name="system.hollowNatural" {{#if system.hollowNatural}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Hollow natural weapon</label>
       <label>Weapon damage <input type="number" min="0" name="system.weaponDamage" value="{{system.weaponDamage}}" {{#unless editable}}disabled{{/unless}}></label>
       <label>Critical threshold <input type="number" min="4" max="15" name="system.critical" value="{{system.critical}}" {{#unless editable}}disabled{{/unless}}></label>
     {{/if}}

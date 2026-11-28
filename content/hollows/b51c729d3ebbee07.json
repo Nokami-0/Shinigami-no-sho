@@ -48,7 +48,11 @@
       "movement": 3,
       "reach": 2
     },
-    "notes": "Homebrew CL 4 encounter using The Hollow Expansion and the core size table (pp. 270–271). Uses long arms to grab or rake targets. Apply the size modifier to Intimidation where appropriate. Cero becomes available at the Gillian stage."
+    "notes": "Homebrew CL 4 encounter using The Hollow Expansion and the core size table (pp. 270–271). Uses long arms to grab or rake targets. Apply the size modifier to Intimidation where appropriate. Cero becomes available at the Gillian stage.",
+    "hollow": {
+      "enabled": true,
+      "stage": "base"
+    }
   },
   "items": [
     {
@@ -62,7 +66,8 @@
         "equipped": true,
         "action": "Standard",
         "range": "2 m",
-        "description": "Natural claws. Deal lethal unarmed damage without the normal conversion penalty. Base damage 3 with the Large size modifier."
+        "description": "Natural claws. Deal lethal unarmed damage without the normal conversion penalty. Base damage 3 with the Large size modifier.",
+        "hollowNatural": true
       }
     },
     {

@@ -1,0 +1,104 @@
+{
+  "_id": "03da7404f8219560",
+  "_key": "!actors!03da7404f8219560",
+  "name": "Adjuchas",
+  "type": "npc",
+  "img": "systems/shinigami-no-sho/assets/tokens/adjuchas.webp",
+  "prototypeToken": {
+    "name": "Adjuchas",
+    "width": 2,
+    "height": 2,
+    "actorLink": false,
+    "texture": {
+      "src": "systems/shinigami-no-sho/assets/tokens/adjuchas.webp"
+    },
+    "bar1": {
+      "attribute": "vitality"
+    },
+    "bar2": {
+      "attribute": "reiatsu"
+    },
+    "disposition": -1
+  },
+  "system": {
+    "campaignLevel": 12,
+    "lineage": "Hollow",
+    "profile": {
+      "raceSize": "Adjuchas · Large"
+    },
+    "hollow": {
+      "enabled": true,
+      "stage": "adjuchas",
+      "adaptation": "reflexes"
+    },
+    "attributes": {
+      "strength": 10,
+      "dexterity": 8,
+      "agility": 10,
+      "perception": 8,
+      "intelligence": 4,
+      "vigor": 10,
+      "spirit": 10
+    },
+    "expertiseRanks": {
+      "acrobatics": 5,
+      "athletics": 5,
+      "concentration": 5,
+      "control": 5,
+      "escape": 5,
+      "readiness": 5,
+      "search": 5,
+      "stealth": 5
+    },
+    "creatureSize": {
+      "strength": 1,
+      "vigor": 1,
+      "stealth": -1,
+      "movement": 3,
+      "reach": 2
+    },
+    "notes": "Homebrew encounter build from The Hollow Expansion, p. 5."
+  },
+  "items": [
+    {
+      "_id": "92937a6fb9e1f117",
+      "_key": "!actors.items!03da7404f8219560.92937a6fb9e1f117",
+      "name": "Hollow Claws",
+      "type": "equipment",
+      "system": {
+        "weapon": true,
+        "weaponDamage": 0,
+        "hollowNatural": true,
+        "equipped": true,
+        "action": "Standard",
+        "range": "2 m",
+        "description": "Natural weapon. Lethal unarmed damage without the usual conversion penalty. The Hollow progression adds +1 weapon damage."
+      }
+    },
+    {
+      "_id": "4eeb7ccbb21a170f",
+      "_key": "!actors.items!03da7404f8219560.4eeb7ccbb21a170f",
+      "name": "Cero",
+      "type": "power",
+      "system": {
+        "level": 6,
+        "source": "Core p. 198",
+        "description": "Use the Cero — Cannon technique for the attack details."
+      }
+    },
+    {
+      "_id": "c9067786a9dfc174",
+      "_key": "!actors.items!03da7404f8219560.c9067786a9dfc174",
+      "name": "Cero — Cannon",
+      "type": "technique",
+      "system": {
+        "level": 1,
+        "action": "Standard",
+        "range": "30 m",
+        "cost": 6,
+        "source": "Core pp. 87–88 and 198",
+        "description": "One creature. Roll Ranged Combat. Spend 1–6 Reiatsu. Base damage is 2 × level used + 2 (14 at full power). Pay the chosen cost and resolve damage at the table."
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "_id": "50c953c3f249edb3",
+  "_key": "!journal!50c953c3f249edb3",
+  "name": "The Hollow Expansion",
+  "pages": [
+    {
+      "_id": "def39fc6815df6f5",
+      "_key": "!journal.pages!50c953c3f249edb3.def39fc6815df6f5",
+      "name": "Evolution",
+      "type": "text",
+      "sort": 0,
+      "text": {
+        "format": 1,
+        "content": "<p>Base Hollow starts at CL 4 and chooses its natural weapon. At CL 8, survive a Menos aggregation and preserve your identity to become a Huge Gillian. Gillians unlock Cero for purchase and gain +1 natural weapon damage. At CL 12, with three Gillian feeding milestones and a defeated rival, evolve to Medium or Large Adjuchas and select an adaptation. Resolve evolution after the scene; reset feeding milestones.</p>"
+      }
+    },
+    {
+      "_id": "387249704e04fd32",
+      "_key": "!journal.pages!50c953c3f249edb3.387249704e04fd32",
+      "name": "Feeding and hunger",
+      "type": "text",
+      "sort": 100000,
+      "text": {
+        "format": 1,
+        "content": "<p>The GM awards at most one feeding milestone per scene for consuming part of a significant defeated Hollow. Weak prey and farming do not count. An Adjuchas starts at zero and resets hunger upon qualifying feeding. At seven days warn the player. At 14 days without feeding, regress at scene end unless fed before then. Roll 2d8 + Spirit at Difficulty 21. Success preserves memories. Failure produces a mindless Gillian under GM control. Clear feeding progress and lose the adaptation. Keep purchased stats, Campaign Level, powers, Cero and +1 natural weapon damage. A self-aware Gillian can meet the stage requirements again and restore its old adaptation.</p>"
+      }
+    },
+    {
+      "_id": "babbd22078924e6e",
+      "_key": "!journal.pages!50c953c3f249edb3.babbd22078924e6e",
+      "name": "One-time Vasto Lorde breakthrough",
+      "type": "text",
+      "sort": 200000,
+      "text": {
+        "format": 1,
+        "content": "<p>While Adjuchas at CL 16 or higher, earn three feeding milestones during your current Adjuchas stage, and complete a hunger trial. After the scene, roll 2d8 + Spirit at Difficulty 28 with normal automatic outcomes. One roll per Hollow, with no rerolls or retries even after regression. Success produces a Medium Vasto Lorde, retains the adaptation, and unlocks one mastery. Failure leaves the Adjuchas and its hunger clock in play.</p>"
+      }
+    },
+    {
+      "_id": "cc0d14a576bbd8cd",
+      "_key": "!journal.pages!50c953c3f249edb3.cc0d14a576bbd8cd",
+      "name": "Adaptations and masteries",
+      "type": "text",
+      "sort": 300000,
+      "text": {
+        "format": 1,
+        "content": "<p>Armored Hide grants 1 Body Hardness without stacking. Predator’s Reflexes grants +1 Initiative and +1 Read Movement. Rapid Regeneration heals half Vigor rounded up once per scene for a Standard Action and 4 Reiatsu while conscious. Perfected Cero adds +2 base damage once per scene, declared before the roll. Predator’s Denial spends 3 Reiatsu for a once-per-scene Read Movement defense reroll; keep the second result. Devouring Recovery restores 4 Reiatsu once per scene after defeating a significant Hollow.</p>"
+      }
+    },
+    {
+      "_id": "78c49acbc25bc325",
+      "_key": "!journal.pages!50c953c3f249edb3.78c49acbc25bc325",
+      "name": "Arrancar and Foundry controls",
+      "type": "text",
+      "sort": 400000,
+      "text": {
+        "format": 1,
+        "content": "<p>From Gillian onward the GM can approve breaking the mask. Record former stage, end Hollow feeding progression and switch to core Arrancar and Resurrección rules. Import actors from Hollow Bestiary. Databook holds progression. The GM advances in-world hunger days and resets scene uses when a new scene begins. Confirm trials and qualifying prey at the table. Mark equipped claws as Hollow natural weapons. Perfected Cero announces its bonus; apply it to the declared Cero.</p>"
+      }
+    }
+  ]
+}

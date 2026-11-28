@@ -129,6 +129,42 @@
           </div>
         {{/if}}
         {{#if (eq id "databook")}}
+          {{#if @root.hollow}}
+            <section class="sns-panel">
+              <h2>Hollow progression</h2>
+              <p><strong>{{@root.hollow.label}}</strong>{{#if @root.hollow.mindless}} · Mindless, GM control{{/if}}
+                {{#if @root.hollow.origin}} · Original stage: {{@root.hollow.origin}}{{/if}}</p>
+              {{#unless (eq @root.hollow.stage "arrancar")}}
+              <p>Feeding milestones {{@root.hollow.feedings}} / 3{{#if @root.hollow.fedThisScene}} · Fed this scene{{/if}}</p>
+              {{#if @root.hollow.attempted}}<p>Vasto Lorde attempt recorded.</p>{{/if}}
+              {{/unless}}
+              {{#if @root.hollow.trackHunger}}
+                <p>Hunger {{@root.hollow.hunger}} days{{#if @root.hollow.warned}} · Regression risk{{/if}}{{#if @root.hollow.regressionDue}} · Regression due at scene end{{/if}}</p>
+              {{/if}}
+              {{#if @root.hollow.adaptationLabel}}<p>Adaptation: {{@root.hollow.adaptationLabel}}</p>{{/if}}
+              {{#if @root.hollow.masteryLabel}}<p>Mastery: {{@root.hollow.masteryLabel}}</p>{{/if}}
+              {{#if @root.manageHollow}}
+                {{#if @root.hollow.canFeed}}<button type="button" data-action="hollow" data-hollow="feed">Record qualifying feeding</button>{{/if}}
+                {{#if @root.hollow.trackHunger}}<button type="button" data-action="hollow" data-hollow="days">Advance hunger days</button>{{/if}}
+                {{#if @root.hollow.regressionDue}}<button type="button" data-action="hollow" data-hollow="regress">Resolve regression</button>{{/if}}
+                {{#if @root.hollow.canEvolve}}<button type="button" data-action="hollow" data-hollow="evolve">Resolve evolution trial</button>{{/if}}
+                {{#if @root.hollow.canBreakMask}}<button type="button" data-action="hollow" data-hollow="arrancar">Break mask</button>{{/if}}
+                {{#unless (eq @root.hollow.stage "arrancar")}}<button type="button" data-action="hollow" data-hollow="scene">Reset scene uses</button>{{/unless}}
+              {{/if}}
+              {{#if @root.editable}}
+                {{#if @root.hollow.adaptationLabel}}{{#if (eq @root.hollow.adaptation "regeneration")}}{{#unless @root.hollow.adaptationUsed}}
+                  <button type="button" data-action="hollow" data-hollow="regeneration">Rapid Regeneration</button>
+                {{/unless}}{{/if}}{{/if}}
+                {{#if @root.hollow.masteryLabel}}{{#unless @root.hollow.masteryUsed}}
+                  <button type="button" data-action="hollow" data-hollow="{{@root.hollow.mastery}}">{{@root.hollow.masteryLabel}}</button>
+                {{/unless}}{{/if}}
+              {{/if}}
+            </section>
+          {{else}}
+            {{#if @root.manageHollow}}{{#if (eq @root.system.lineage "Hollow")}}
+              <button type="button" data-action="hollow" data-hollow="enable">Enable Hollow progression</button>
+            {{/if}}{{/if}}
+          {{/if}}
           {{#each @root.releases}}
             <details class="sns-panel sns-profile">
               <summary>{{label}} form</summary>

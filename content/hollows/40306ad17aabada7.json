@@ -1,0 +1,105 @@
+{
+  "_id": "40306ad17aabada7",
+  "_key": "!actors!40306ad17aabada7",
+  "name": "Vasto Lorde",
+  "type": "npc",
+  "img": "systems/shinigami-no-sho/assets/tokens/vasto.webp",
+  "prototypeToken": {
+    "name": "Vasto Lorde",
+    "width": 1,
+    "height": 1,
+    "actorLink": false,
+    "texture": {
+      "src": "systems/shinigami-no-sho/assets/tokens/vasto.webp"
+    },
+    "bar1": {
+      "attribute": "vitality"
+    },
+    "bar2": {
+      "attribute": "reiatsu"
+    },
+    "disposition": -1
+  },
+  "system": {
+    "campaignLevel": 16,
+    "lineage": "Hollow",
+    "profile": {
+      "raceSize": "Vasto Lorde · Medium"
+    },
+    "hollow": {
+      "enabled": true,
+      "stage": "vasto",
+      "adaptation": "reflexes",
+      "mastery": "cero",
+      "attempted": true
+    },
+    "attributes": {
+      "strength": 14,
+      "dexterity": 12,
+      "agility": 14,
+      "perception": 10,
+      "intelligence": 6,
+      "vigor": 12,
+      "spirit": 16
+    },
+    "expertiseRanks": {
+      "acrobatics": 8,
+      "athletics": 8,
+      "control": 8,
+      "escape": 8,
+      "readiness": 8,
+      "search": 8,
+      "stealth": 8
+    },
+    "creatureSize": {
+      "strength": 0,
+      "vigor": 0,
+      "stealth": 0,
+      "movement": 0,
+      "reach": 1
+    },
+    "notes": "Homebrew encounter build from The Hollow Expansion, p. 5."
+  },
+  "items": [
+    {
+      "_id": "377e38dfb70e3096",
+      "_key": "!actors.items!40306ad17aabada7.377e38dfb70e3096",
+      "name": "Hollow Claws",
+      "type": "equipment",
+      "system": {
+        "weapon": true,
+        "weaponDamage": 0,
+        "hollowNatural": true,
+        "equipped": true,
+        "action": "Standard",
+        "range": "1 m",
+        "description": "Natural weapon. Lethal unarmed damage without the usual conversion penalty. The Hollow progression adds +1 weapon damage."
+      }
+    },
+    {
+      "_id": "ff2e65d08051c406",
+      "_key": "!actors.items!40306ad17aabada7.ff2e65d08051c406",
+      "name": "Cero",
+      "type": "power",
+      "system": {
+        "level": 8,
+        "source": "Core p. 198",
+        "description": "Use the Cero — Cannon technique for the attack details."
+      }
+    },
+    {
+      "_id": "ebb6b4a4e7bb3cf7",
+      "_key": "!actors.items!40306ad17aabada7.ebb6b4a4e7bb3cf7",
+      "name": "Cero — Cannon",
+      "type": "technique",
+      "system": {
+        "level": 1,
+        "action": "Standard",
+        "range": "42 m",
+        "cost": 8,
+        "source": "Core pp. 87–88 and 198",
+        "description": "One creature. Roll Ranged Combat. Spend 1–8 Reiatsu. Base damage is 2 × level used + 2 (18 at full power). Pay the chosen cost and resolve damage at the table."
+      }
+    }
+  ]
+}
