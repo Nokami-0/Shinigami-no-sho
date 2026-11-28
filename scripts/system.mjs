@@ -101,7 +101,8 @@ class EntryData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
       description: new StringField({initial: ""}), source: new StringField({initial: ""}),
-      prerequisites: new StringField({initial: ""}), action: new StringField({initial: "", choices: ACTIONS}),
+      prerequisites: new StringField({initial: ""}),
+      action: new StringField({initial: "", blank: true, choices: ACTIONS}),
       range: new StringField({initial: ""}), duration: new StringField({initial: ""}),
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
@@ -317,9 +318,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async addItem(_event, target) {
     if (!this.isEditable) return;
     const type = target.dataset.type;
-    if (!(type in ITEM_TYPES)) return;
+    if (!Object.hasOwn(ITEM_TYPES, type)) return;
     const [item] = await this.document.createEmbeddedDocuments("Item", [{name: `New ${ITEM_TYPES[type]}`, type}]);
-    await item.sheet.render({force: true});
+    await item?.sheet?.render({force: true});
   }
 
   static async deleteItem(_event, target) {
