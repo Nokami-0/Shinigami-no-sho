@@ -34,11 +34,14 @@
     <section>
       <p>Initiative <strong>{{system.initiative}}</strong></p>
       <p>Dodge difficulty <strong>{{dodge}}</strong></p>
+      <p>Release <strong>{{releaseLabel}}</strong></p>
       <p>Body Hardness <strong>{{system.bodyHardness}}</strong></p>
       {{#if system.absorptionMax}}<p>Bankai armor <strong>{{system.absorption}} / {{system.absorptionMax}}</strong></p>{{/if}}
       {{#if editable}}
         <button type="button" data-action="receiveAttack">Apply incoming attack</button>
-        <button type="button" data-action="toggleBankai">{{#if system.bankaiActive}}End Bankai{{else}}Activate Bankai{{/if}}</button>
+        <button type="button" data-action="transform" data-form="shikai">Shikai</button>
+        <button type="button" data-action="transform" data-form="bankai">Bankai</button>
+        <button type="button" data-action="transform" data-form="sealed">Seal Zanpakutō</button>
       {{/if}}
     </section>
   </div>
@@ -64,6 +67,7 @@
                     <div class="sns-stat">
                       <button type="button" data-action="roll" data-group="attributes" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
                       <input type="number" min="0" name="system.attributes.{{key}}" value="{{value}}" aria-label="{{label}}" {{#unless @root.editable}}disabled{{/unless}}>
+                      {{#if modified}}<strong title="Effective attribute">{{effective}}</strong>{{/if}}
                     </div>
                   {{/each}}
                 </div>
@@ -120,6 +124,19 @@
           </div>
         {{/if}}
         {{#if (eq id "databook")}}
+          {{#each @root.releases}}
+            <details class="sns-panel sns-profile">
+              <summary>{{label}} form</summary>
+              <div class="sns-fields">
+                <label class="sns-wide">Token image path <input type="text" name="system.releases.{{id}}.texture" value="{{config.texture}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                <label>Token width (0 for original) <input type="number" min="0" name="system.releases.{{id}}.width" value="{{config.width}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                <label>Token height (0 for original) <input type="number" min="0" name="system.releases.{{id}}.height" value="{{config.height}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                {{#each modifiers}}
+                  <label>{{label}} <input type="number" name="{{path}}" value="{{value}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                {{/each}}
+              </div>
+            </details>
+          {{/each}}
           {{#each @root.sheetSections}}
             <section class="sns-panel sns-profile">
               <h2>{{label}}</h2>

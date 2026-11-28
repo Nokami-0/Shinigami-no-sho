@@ -58,15 +58,21 @@ export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, 
   return {absorbed, vitality: total - absorbed};
 }
 
+export function releaseForm(system) {
+  return system.bankaiActive ? "bankai" : system.shikaiActive ? "shikai" : "sealed";
+}
+
 export function derive(system, passive = passiveBonuses([], false)) {
-  const attr = system.attributes;
+  const form = system.releases?.[releaseForm(system)];
+  const attr = Object.fromEntries(Object.entries(system.attributes).map(([key, value]) =>
+    [key, Math.max(0, value + (form?.attributes[key] ?? 0))]));
   const combat = Object.fromEntries(Object.entries(COMBAT).map(([key, [,attribute]]) =>
     [key, system.combatBase[key] + attr[attribute] + passive[key]]));
   const expertise = Object.fromEntries(Object.entries(EXPERTISE).map(([key, [,attribute]]) =>
     [key, Math.ceil(attr[attribute] / 2) + system.expertiseRanks[key]]));
-  return {combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus + passive.initiative,
-    vitalityMax: Math.max(1, 10 + 3 * attr.vigor + 5 * system.campaignLevel + system.vitalityBonus + passive.vitality),
-    reiatsuMax: Math.max(0, 10 + 3 * attr.spirit + system.reiatsuBonus + passive.reiatsu)};
+  return {attributes: attr, combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus + passive.initiative + (form?.initiative ?? 0),
+    vitalityMax: Math.max(1, 10 + 3 * attr.vigor + 5 * system.campaignLevel + system.vitalityBonus + passive.vitality + (form?.vitality ?? 0)),
+    reiatsuMax: Math.max(0, 10 + 3 * attr.spirit + system.reiatsuBonus + passive.reiatsu + (form?.reiatsu ?? 0))};
 }
 
 export function vitalityState(value) {

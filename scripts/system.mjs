@@ -1,8 +1,11 @@
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense} from "./rules.mjs";
+  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
+const RELEASES = {shikai: "Shikai", bankai: "Bankai"};
+const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum Reiatsu modifier",
+  initiative: "Initiative modifier", hardness: "Body Hardness"};
 const INITIATIVE_FORMULA = "1d8 + @initiative";
 const ACTOR_TABS = {
   main: "Main", inventory: "Inventory", powers: "Powers",
@@ -65,6 +68,16 @@ function resource() {
   });
 }
 
+function releaseSchema() {
+  return new SchemaField({
+    texture: new StringField({initial: "", blank: true}),
+    width: integer(0, {min: 0}), height: integer(0, {min: 0}),
+    attributes: fieldSet(ATTRIBUTES, 0),
+    ...Object.fromEntries(Object.keys(RELEASE_FIELDS).map(key =>
+      [key, integer(0, key === "hardness" ? {min: 0} : {})]))
+  });
+}
+
 class CharacterData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
@@ -81,6 +94,8 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
       powerBudgetAdjustment: integer(),
       baseHardness: integer(0, {min: 0}),
+      releases: new SchemaField({shikai: releaseSchema(), bankai: releaseSchema()}),
+      shikaiActive: new BooleanField({initial: false}),
       bankaiActive: new BooleanField({initial: false}),
       absorptionSpent: integer(0, {min: 0}),
       bleedingStacks: integer(0, {min: 0}),
@@ -93,7 +108,8 @@ class CharacterData extends foundry.abstract.TypeDataModel {
   prepareDerivedData() {
     const passive = passiveBonuses(this.parent?.items ?? [], this.bankaiActive);
     const stats = derive(this, passive);
-    this.bodyHardness = Math.max(this.baseHardness, passive.hardness);
+    this.effectiveAttributes = stats.attributes;
+    this.bodyHardness = Math.max(this.baseHardness, passive.hardness, this.releases[releaseForm(this)]?.hardness ?? 0);
     this.absorptionMax = passive.bankaiAbsorption;
     this.absorption = Math.max(0, this.absorptionMax - this.absorptionSpent);
     this.vitality.max = stats.vitalityMax;
@@ -224,7 +240,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       useItem: ShinigamiActorSheet.useItem,
       vitality: ShinigamiActorSheet.vitality,
       receiveAttack: ShinigamiActorSheet.receiveAttack,
-      toggleBankai: ShinigamiActorSheet.toggleBankai,
+      transform: ShinigamiActorSheet.transform,
       rest: ShinigamiActorSheet.rest,
       stabilize: ShinigamiActorSheet.stabilize,
       bleed: ShinigamiActorSheet.bleed,
@@ -264,6 +280,16 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
+      releaseLabel: RELEASES[releaseForm(system)] ?? "Sealed",
+      releases: Object.entries(RELEASES).map(([id, label]) => ({
+        id, label, config: system.releases[id],
+        modifiers: Object.entries(ATTRIBUTES).map(([key, label]) => ({
+          label, path: `system.releases.${id}.attributes.${key}`,
+          value: system.releases[id].attributes[key]
+        })).concat(Object.entries(RELEASE_FIELDS).map(([key, label]) => ({
+          label, path: `system.releases.${id}.${key}`, value: system.releases[id][key]
+        })))
+      })),
       roundActions: Object.entries(ROUND_ACTIONS).map(([key, label]) => ({key, label, spent: system.spentActions[key]})),
       lineages: Object.fromEntries(LINEAGES.map(label => [label, label])),
       sheetSections: [
@@ -271,7 +297,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         {label: "Armament and release", fields: sheetFields(system, "armament")},
         {label: "Biography and traits", fields: sheetFields(system, "biography")}
       ],
-      attributes: Object.entries(ATTRIBUTES).map(([key,label]) => ({key,label,value:system.attributes[key]})),
+      attributes: Object.entries(ATTRIBUTES).map(([key,label]) => ({key,label,value:system.attributes[key], effective:system.effectiveAttributes[key], modified:system.attributes[key] !== system.effectiveAttributes[key]})),
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
     };
@@ -297,7 +323,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const {group, key} = target.dataset;
     const labels = group === "attributes" ? ATTRIBUTES : group === "combat" ? COMBAT : EXPERTISE;
     const label = labels[key];
-    if (label) await rollCheck(this.document, Array.isArray(label) ? label[0] : label, this.document.system[group][key]);
+    if (label) await rollCheck(this.document, Array.isArray(label) ? label[0] : label, this.document.system[group === "attributes" ? "effectiveAttributes" : group][key]);
   }
 
   static async defend(_event, target) {
@@ -362,7 +388,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if ([modifier, weaponDamage, bonus, fixed, critical].some(value => value == null)
       || weaponDamage < 0 || fixed < 0 || critical < 4 || critical > 15) return;
     const system = actor.system;
-    const attribute = system.attributes[mode === "melee" ? "strength" : mode === "ranged" ? "dexterity" : "spirit"];
+    const attribute = system.effectiveAttributes[mode === "melee" ? "strength" : mode === "ranged" ? "dexterity" : "spirit"];
     const accuracy = (mode === "melee" ? system.combat.melee : system.combat.ranged) + modifier;
     const roll = await new foundry.dice.Roll("2d8 + @accuracy", {accuracy}).evaluate();
     const dice = roll.dice[0].total;
@@ -435,25 +461,54 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
   }
 
-  static async toggleBankai() {
-    if (!this.isEditable) return;
+  static async transform(_event, target) {
+    if (!this.isEditable || this.pendingRelease) return;
     const actor = this.document;
-    if (actor.system.bankaiActive) {
-      await actor.update({"system.bankaiActive": false});
-      return;
+    const form = target.dataset.form;
+    if (form !== "sealed" && !Object.hasOwn(RELEASES, form)) return;
+    const before = releaseForm(actor.system);
+    if (form === "bankai" && before === "sealed") return ui.notifications.warn("Release Shikai before Bankai.");
+    this.pendingRelease = true;
+    try {
+      if (before !== form) {
+        const evolves = form === "bankai" && passiveBonuses(actor.items, true).bankaiAbsorption > 0;
+        const armor = evolves ? actor.items.filter(item => item.type === "equipment" && item.system.equipped
+          && !item.system.destroyed && item.system.armor) : [];
+        if (form !== "sealed") {
+          const content = armor.length
+            ? "<p>Mark Bankai active and destroy the equipped armor? Resolve release costs and prerequisites at the table.</p>"
+            : "<p>Mark this release active after resolving its costs and prerequisites.</p>";
+          if (!await DialogV2.confirm({window: {title: `Release ${RELEASES[form]}`}, content, rejectClose: false})) return;
+          if (releaseForm(actor.system) !== before) return;
+        }
+        if (armor.length) await actor.updateEmbeddedDocuments("Item", armor.map(item => ({
+          _id: item.id, "system.equipped": false, "system.destroyed": true
+        })));
+        const changes = {"system.shikaiActive": form === "shikai", "system.bankaiActive": form === "bankai"};
+        if (form === "bankai") changes["system.absorptionSpent"] = 0;
+        await actor.update(changes);
+      }
+      const profile = actor.system.releases[form];
+      const tokens = actor.isToken ? [actor.token] : actor.getActiveTokens(true, true);
+      const results = await Promise.allSettled(tokens.filter(Boolean).map(async token => {
+        const previous = token.getFlag(ID, "releaseAppearance");
+        if (!previous && !profile?.texture && !profile?.width && !profile?.height) return;
+        const original = previous ?? {texture: token.texture.src, width: token.width, height: token.height};
+        const update = {
+          "texture.src": profile?.texture || original.texture,
+          width: profile?.width || original.width,
+          height: profile?.height || original.height
+        };
+        if (form === "sealed") update[`flags.${ID}.-=releaseAppearance`] = null;
+        else if (!previous) update[`flags.${ID}.releaseAppearance`] = original;
+        await token.update(update);
+      }));
+      if (results.some(result => result.status === "rejected")) {
+        ui.notifications.warn("Some token appearances could not be updated. A GM can apply the same form again to retry.");
+      }
+    } finally {
+      this.pendingRelease = false;
     }
-    const evolves = passiveBonuses(actor.items, true).bankaiAbsorption > 0;
-    const armor = evolves ? actor.items.filter(item => item.type === "equipment" && item.system.equipped
-      && !item.system.destroyed && item.system.armor) : [];
-    const content = armor.length
-      ? "<p>Activate Bankai and destroy the currently equipped armor?</p>"
-      : "<p>Mark Bankai active after resolving its release costs and requirements.</p>";
-    if (!await DialogV2.confirm({window: {title: "Activate Bankai"}, content, rejectClose: false})) return;
-    if (actor.system.bankaiActive) return;
-    if (armor.length) await actor.updateEmbeddedDocuments("Item", armor.map(item => ({
-      _id: item.id, "system.equipped": false, "system.destroyed": true
-    })));
-    await actor.update({"system.bankaiActive": true, "system.absorptionSpent": 0});
   }
 
   static async receiveAttack() {
