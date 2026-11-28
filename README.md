@@ -19,6 +19,12 @@ Create a Character or NPC, set the campaign level and enter the attributes. A ne
 
 The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main holds attributes, combat, expertise, aptitudes and conditions. Inventory holds equipment, Powers and Techniques have separate lists, Databook holds profile, armament, biography and lineage, and Settings holds adjustments and notes.
 
+## Passive effects
+
+Enable **Apply passive effects** on an item and enter the modifiers it grants. Equipment applies its modifiers while equipped. Use **Level source** to link an effect to another Power on the same actor, or leave it on the effect's own level. The highest Body Hardness applies. Supported numeric modifiers also include maximum Vitality, maximum Reiatsu, initiative, and the four combat accuracies.
+
+The Passive Effects compendium contains **Armor (Zanpakutō)**. Add it to an actor and link its level to their Zanpakutō power. At level 2 it grants Hardness 1. From level 6, **Activate Bankai** grants twice the power level as absorption and marks equipped items tagged **Worn armor** destroyed. Confirm Bankai's own costs separately. **Apply incoming attack** applies hardness before damage degree and spends Bankai absorption before damaging Vitality. **Lethal damage** remains available to enter a final Vitality loss directly.
+
 ## At the table
 
 - Mark Standard, Move and Partial actions as spent as needed. Complete spends Standard and Move. Reset the tracker once per new round. Free actions, reactions, swaps and rule exceptions are adjudicated at the table.

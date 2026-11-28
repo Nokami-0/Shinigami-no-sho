@@ -10,6 +10,8 @@
     <label>Range <input name="system.range" value="{{system.range}}" {{#unless editable}}disabled{{/unless}}></label>
     <label>Duration <input name="system.duration" value="{{system.duration}}" {{#unless editable}}disabled{{/unless}}></label>
     {{#if equipment}}
+    <label><input type="checkbox" name="system.armor" {{#if system.armor}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Worn armor</label>
+    <label><input type="checkbox" name="system.destroyed" {{#if system.destroyed}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Destroyed</label>
     <label><input type="checkbox" name="system.weapon" {{#if system.weapon}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Weapon</label>
     {{#if system.weapon}}
       <label>Weapon damage <input type="number" min="0" name="system.weaponDamage" value="{{system.weaponDamage}}" {{#unless editable}}disabled{{/unless}}></label>
@@ -17,6 +19,22 @@
     {{/if}}
     <label>Quantity <input type="number" min="0" name="system.quantity" value="{{system.quantity}}" {{#unless editable}}disabled{{/unless}}></label>{{/if}}
   </div>
+  <section class="sns-panel">
+    <h2>Passive effects</h2>
+    <label><input type="checkbox" name="system.passive.enabled" {{#if system.passive.enabled}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Apply passive effects</label>
+    {{#if system.passive.enabled}}
+    <div class="sns-fields">
+      <label>Level source <select name="system.passive.powerId" {{#unless editable}}disabled{{/unless}}>{{selectOptions powerChoices selected=system.passive.powerId}}</select></label>
+      <label>Minimum effect level <input type="number" min="0" name="system.passive.minimumLevel" value="{{system.passive.minimumLevel}}" {{#unless editable}}disabled{{/unless}}></label>
+      <label><input type="checkbox" name="system.passive.requiresBankai" {{#if system.passive.requiresBankai}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Require active Bankai</label>
+      {{#each passiveStats}}
+        <label>{{label}} <input type="number" name="system.passive.{{key}}" value="{{value}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+      {{/each}}
+      <label>Bankai absorption per level <input type="number" min="0" name="system.passive.absorptionPerLevel" value="{{system.passive.absorptionPerLevel}}" {{#unless editable}}disabled{{/unless}}></label>
+      <label>Bankai absorption unlock level <input type="number" min="0" name="system.passive.absorptionLevel" value="{{system.passive.absorptionLevel}}" {{#unless editable}}disabled{{/unless}}></label>
+    </div>
+    {{/if}}
+  </section>
   <label>Prerequisites <input name="system.prerequisites" value="{{system.prerequisites}}" {{#unless editable}}disabled{{/unless}}></label>
   <label>Rules <textarea name="system.description" rows="7" {{#unless editable}}disabled{{/unless}}>{{system.description}}</textarea></label>
   <label>Source <input name="system.source" value="{{system.source}}" {{#unless editable}}disabled{{/unless}}></label>

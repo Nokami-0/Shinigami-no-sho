@@ -1,5 +1,5 @@
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage, attackDamage} from "./rules.mjs";
+  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
@@ -79,6 +79,9 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       expertiseRanks: fieldSet(EXPERTISE, 0, {min: 0}),
       vitality: resource(), reiatsu: resource(),
       vitalityBonus: integer(), reiatsuBonus: integer(), initiativeBonus: integer(),
+      baseHardness: integer(0, {min: 0}),
+      bankaiActive: new BooleanField({initial: false}),
+      absorptionSpent: integer(0, {min: 0}),
       stabilized: new BooleanField({initial: false}),
       spentActions: new SchemaField(Object.fromEntries(Object.keys(ROUND_ACTIONS).map(key =>
         [key, new BooleanField({initial: false})])))
@@ -86,7 +89,11 @@ class CharacterData extends foundry.abstract.TypeDataModel {
   }
 
   prepareDerivedData() {
-    const stats = derive(this);
+    const passive = passiveBonuses(this.parent?.items ?? [], this.bankaiActive);
+    const stats = derive(this, passive);
+    this.bodyHardness = Math.max(this.baseHardness, passive.hardness);
+    this.absorptionMax = passive.bankaiAbsorption;
+    this.absorption = Math.max(0, this.absorptionMax - this.absorptionSpent);
     this.vitality.max = stats.vitalityMax;
     this.reiatsu.max = stats.reiatsuMax;
     this.vitality.value = Math.min(this.vitality.value ?? this.vitality.max, this.vitality.max);
@@ -108,7 +115,19 @@ class EntryData extends foundry.abstract.TypeDataModel {
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
       weapon: new BooleanField({initial: false}),
       weaponDamage: integer(0, {min: 0}),
-      critical: integer(15, {min: 4, max: 15})
+      critical: integer(15, {min: 4, max: 15}),
+      armor: new BooleanField({initial: false}),
+      destroyed: new BooleanField({initial: false}),
+      passive: new SchemaField({
+        enabled: new BooleanField({initial: false}),
+        powerId: new StringField({initial: "", blank: true}),
+        requiresBankai: new BooleanField({initial: false}),
+        minimumLevel: integer(0, {min: 0}),
+        absorptionLevel: integer(6, {min: 0}),
+        absorptionPerLevel: integer(0, {min: 0}),
+        ...Object.fromEntries(Object.keys(PASSIVE_STATS).map(key =>
+          [key, integer(0, key === "hardness" ? {min: 0} : {})]))
+      })
     };
   }
 }
@@ -185,6 +204,8 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       equip: ShinigamiActorSheet.equip,
       useItem: ShinigamiActorSheet.useItem,
       vitality: ShinigamiActorSheet.vitality,
+      receiveAttack: ShinigamiActorSheet.receiveAttack,
+      toggleBankai: ShinigamiActorSheet.toggleBankai,
       rest: ShinigamiActorSheet.rest,
       stabilize: ShinigamiActorSheet.stabilize,
       bleed: ShinigamiActorSheet.bleed
@@ -211,7 +232,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type)}))
+          equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === this.activeActorTab;
@@ -334,14 +355,14 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async equip(_event, target) {
     if (!this.isEditable) return;
     const item = this.document.items.get(target.dataset.id);
-    if (item?.type === "equipment") await item.update({"system.equipped": !item.system.equipped});
+    if (item?.type === "equipment" && !item.system.destroyed) await item.update({"system.equipped": !item.system.equipped});
   }
 
   static async useItem(_event, target) {
     if (!this.isEditable) return;
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
-    if (!item || !["power","technique"].includes(item.type)) return;
+    if (!item || item.system.passive?.enabled || !["power","technique"].includes(item.type)) return;
     const fields = await dialog(item.name, `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1"
       value="${item.system.cost ?? ""}" required></label>`);
     const cost = checkedInteger(fields?.cost);
@@ -354,6 +375,51 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     } finally {
       this.pendingSpend = false;
     }
+  }
+
+  static async toggleBankai() {
+    if (!this.isEditable) return;
+    const actor = this.document;
+    if (actor.system.bankaiActive) {
+      await actor.update({"system.bankaiActive": false});
+      return;
+    }
+    const evolves = passiveBonuses(actor.items, true).bankaiAbsorption > 0;
+    const armor = evolves ? actor.items.filter(item => item.type === "equipment" && item.system.equipped
+      && !item.system.destroyed && item.system.armor) : [];
+    const content = armor.length
+      ? "<p>Activate Bankai and destroy the currently equipped armor?</p>"
+      : "<p>Mark Bankai active after resolving its release costs and requirements.</p>";
+    if (!await DialogV2.confirm({window: {title: "Activate Bankai"}, content, rejectClose: false})) return;
+    if (actor.system.bankaiActive) return;
+    if (armor.length) await actor.updateEmbeddedDocuments("Item", armor.map(item => ({
+      _id: item.id, "system.equipped": false, "system.destroyed": true
+    })));
+    await actor.update({"system.bankaiActive": true, "system.absorptionSpent": 0});
+  }
+
+  static async receiveAttack() {
+    if (!this.isEditable) return;
+    const actor = this.document;
+    const values = await dialog("Apply incoming attack", `
+      <label>Base damage <input name="base" type="number" min="0" value="0"></label>
+      <label>Damage degree <input name="degree" type="number" min="1" max="4" value="1"></label>
+      <label>Fixed damage <input name="fixed" type="number" min="0" value="0"></label>
+      <label>Ignored hardness <input name="ignoredHardness" type="number" min="0" value="0"></label>`);
+    if (!values) return;
+    const hit = Object.fromEntries(["base", "degree", "fixed", "ignoredHardness"].map(key =>
+      [key, checkedInteger(values[key])]));
+    if (Object.values(hit).some(value => value == null || value < 0) || hit.degree < 1 || hit.degree > 4) return;
+    const system = actor.system;
+    const damage = incomingDamage({...hit, hardness: system.bodyHardness, absorption: system.absorption});
+    const changes = {};
+    if (damage.absorbed) changes["system.absorptionSpent"] = system.absorptionSpent + damage.absorbed;
+    if (damage.vitality) {
+      changes["system.vitality.value"] = applyLethalDamage(system.vitality.value, damage.vitality);
+      changes["system.stabilized"] = false;
+    }
+    if (Object.keys(changes).length) await actor.update(changes);
+    await announce(actor, `${damage.absorbed} absorbed · ${damage.vitality} Vitality damage before the zero-Vitality rule`, "Incoming attack");
   }
 
   static async vitality(_event, target) {
@@ -402,6 +468,13 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   async _prepareContext(options) {
     return {...await super._prepareContext(options), item: this.document,
       system: this.document.system, editable: this.isEditable, actions: Object.fromEntries(ACTIONS.map(action => [action, action || "—"])),
+      powerChoices: Object.fromEntries([
+        ["", "Use this item’s level"],
+        ...(this.document.parent?.items?.filter(item => item.type === "power" && item.id !== this.document.id)
+          .map(item => [item.id, item.name]) ?? [])
+      ]),
+      passiveStats: Object.entries(PASSIVE_STATS).map(([key, label]) =>
+        ({key, label, value: this.document.system.passive[key]})),
       kind: ITEM_TYPES[this.document.type], equipment: this.document.type === "equipment"};
   }
 }

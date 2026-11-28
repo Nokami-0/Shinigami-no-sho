@@ -34,6 +34,12 @@
     <section>
       <p>Initiative <strong>{{system.initiative}}</strong></p>
       <p>Dodge difficulty <strong>{{dodge}}</strong></p>
+      <p>Body Hardness <strong>{{system.bodyHardness}}</strong></p>
+      {{#if system.absorptionMax}}<p>Bankai armor <strong>{{system.absorption}} / {{system.absorptionMax}}</strong></p>{{/if}}
+      {{#if editable}}
+        <button type="button" data-action="receiveAttack">Apply incoming attack</button>
+        <button type="button" data-action="toggleBankai">{{#if system.bankaiActive}}End Bankai{{else}}Activate Bankai{{/if}}</button>
+      {{/if}}
     </section>
   </div>
 
@@ -130,7 +136,7 @@
                   <button class="sns-item-name" type="button" data-action="editItem" data-id="{{id}}">{{name}}</button>
                   {{#if action}}<span>{{action}}</span>{{/if}}
                   {{#if @root.editable}}
-                    {{#if equipment}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}
+                    {{#if equipment}}{{#if destroyed}}<span>Destroyed</span>{{else}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}{{/if}}
                     {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
                     {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
                     <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
@@ -146,6 +152,7 @@
             <h2>Adjustments and notes</h2>
 
             <div class="sns-fields">
+              <label>Base Body Hardness <input type="number" min="0" name="system.baseHardness" value="{{@root.system.baseHardness}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Vitality maximum modifier <input type="number" name="system.vitalityBonus" value="{{@root.system.vitalityBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Reiatsu maximum modifier <input type="number" name="system.reiatsuBonus" value="{{@root.system.reiatsuBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
               <label>Initiative modifier <input type="number" name="system.initiativeBonus" value="{{@root.system.initiativeBonus}}" {{#unless @root.editable}}disabled{{/unless}}></label>

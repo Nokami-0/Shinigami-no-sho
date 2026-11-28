@@ -3,7 +3,7 @@
   "id": "shinigami-no-sho",
   "title": "Shinigami no Sho",
   "description": "Unofficial Foundry VTT adaptation of the English Shinigami no Sho rulebook and The World Beyond the East supplement. AI assisted with implementation.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -75,9 +75,16 @@
       "path": "packs/rule-index",
       "type": "JournalEntry",
       "system": "shinigami-no-sho"
+    },
+    {
+      "name": "passive-effects",
+      "label": "Passive Effects",
+      "path": "packs/passive-effects",
+      "type": "Item",
+      "system": "shinigami-no-sho"
     }
   ],
   "url": "https://github.com/Nokami-0/Shinigami-no-sho",
   "manifest": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/system.json",
-  "download": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/downloads/shinigami-no-sho-v0.1.6.zip"
+  "download": "https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/downloads/shinigami-no-sho-v0.1.7.zip"
 }

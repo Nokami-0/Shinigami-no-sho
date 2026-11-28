@@ -1,0 +1,19 @@
+{
+  "_id": "4c7e3001551b324b",
+  "_key": "!items!4c7e3001551b324b",
+  "type": "technique",
+  "name": "Armor (Zanpakutō)",
+  "img": "icons/svg/shield.svg",
+  "system": {
+    "level": 2,
+    "source": "Shinigami no Sho 4.5, p. 120",
+    "description": "At level 2, gain 1 Body Hardness. Use the highest Body Hardness. From level 6, an active Bankai grants absorption equal to twice the power level. At zero absorption, retain the hardness. Other armor worn on activation is destroyed. Link the level source to your Zanpakutō power.",
+    "passive": {
+      "enabled": true,
+      "minimumLevel": 2,
+      "hardness": 1,
+      "absorptionLevel": 6,
+      "absorptionPerLevel": 2
+    }
+  }
+}

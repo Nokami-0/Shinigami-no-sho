@@ -24,15 +24,49 @@ export const LINEAGES = ["Shinigami", "Hollow", "Arrancar", "Human", "Fullbringe
 
 export const ACTIONS = ["", "Standard", "Move", "Partial", "Complete", "Reaction", "Free"];
 
-export function derive(system) {
+export const PASSIVE_STATS = {
+  hardness: "Body Hardness", vitality: "Maximum Vitality", reiatsu: "Maximum Reiatsu",
+  initiative: "Initiative", melee: "Melee Combat", ranged: "Ranged Combat",
+  dodge: "Dodge", read: "Read Movement"
+};
+
+export function passiveBonuses(items, bankai) {
+  const stats = Object.fromEntries(Object.keys(PASSIVE_STATS).map(key => [key, 0]));
+  let bankaiAbsorption = 0;
+  const powerLevels = new Map([...items].filter(item => item.type === "power").map(item => [item.id, item.system.level]));
+  for (const item of items) {
+    const data = item.system;
+    const p = data?.passive;
+    if (!p?.enabled || data.destroyed || (item.type === "equipment" && !data.equipped)) continue;
+    const level = p.powerId ? powerLevels.get(p.powerId) ?? -1 : data.level;
+    if (level < p.minimumLevel || (p.requiresBankai && !bankai)) continue;
+    for (const key of Object.keys(stats)) {
+      if (key === "hardness") stats[key] = Math.max(stats[key], p[key]);
+      else stats[key] += p[key];
+    }
+    if (bankai && level >= p.absorptionLevel) {
+      bankaiAbsorption = Math.max(bankaiAbsorption, level * p.absorptionPerLevel);
+    }
+  }
+  return {...stats, bankaiAbsorption};
+}
+
+export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, absorption}) {
+  const effective = Math.max(0, hardness - ignoredHardness);
+  const total = Math.max(0, base - effective) * degree + Math.max(0, fixed - 2 * effective);
+  const absorbed = Math.min(total, absorption);
+  return {absorbed, vitality: total - absorbed};
+}
+
+export function derive(system, passive = passiveBonuses([], false)) {
   const attr = system.attributes;
   const combat = Object.fromEntries(Object.entries(COMBAT).map(([key, [,attribute]]) =>
-    [key, system.combatBase[key] + attr[attribute]]));
+    [key, system.combatBase[key] + attr[attribute] + passive[key]]));
   const expertise = Object.fromEntries(Object.entries(EXPERTISE).map(([key, [,attribute]]) =>
     [key, Math.ceil(attr[attribute] / 2) + system.expertiseRanks[key]]));
-  return {combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus,
-    vitalityMax: Math.max(1, 10 + 3 * attr.vigor + 5 * system.campaignLevel + system.vitalityBonus),
-    reiatsuMax: Math.max(0, 10 + 3 * attr.spirit + system.reiatsuBonus)};
+  return {combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus + passive.initiative,
+    vitalityMax: Math.max(1, 10 + 3 * attr.vigor + 5 * system.campaignLevel + system.vitalityBonus + passive.vitality),
+    reiatsuMax: Math.max(0, 10 + 3 * attr.spirit + system.reiatsuBonus + passive.reiatsu)};
 }
 
 export function vitalityState(value) {
