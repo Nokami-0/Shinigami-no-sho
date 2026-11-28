@@ -11,6 +11,10 @@ An unofficial Foundry VTT game system for the English *Shinigami no Sho 4.5* rul
 
 For a manifest install, open **Setup → Game Systems → Install System** and paste `https://raw.githubusercontent.com/Nokami-0/Shinigami-no-sho/main/system.json` into the Manifest URL field.
 
+## First session
+
+Create a Character or NPC, set the campaign level and enter the attributes. A new campaign level 4 actor with Vigor 0 and Spirit 0 starts at 30 Vitality and 10 Reiatsu. Put the actor’s token on a scene and add it to combat to roll initiative. Click an attribute on the sheet to roll a check, then drag a power from a compendium and open it to review its effect before spending Reiatsu.
+
 ## At the table
 
 - **Character profile**, **Armament and release**, and **Biography and traits** adapt the identity, weapon and narrative fields from the supplied Bleach character sheet. Use the existing gear, aptitude, power and technique lists for playable entries. This system uses Shinigami no Sho campaign levels, Vitality and Reiatsu. The PDF's D&D-style armor class, death saves and spell-slot mechanics require a different ruleset.

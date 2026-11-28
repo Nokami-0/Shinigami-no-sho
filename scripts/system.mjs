@@ -3,6 +3,7 @@ import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState,
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
+const INITIATIVE_FORMULA = "1d8 + @initiative";
 const {NumberField, StringField, SchemaField, BooleanField} = foundry.data.fields;
 const {ActorSheetV2, ItemSheetV2} = foundry.applications.sheets;
 const {HandlebarsApplicationMixin, DialogV2} = foundry.applications.api;
@@ -109,14 +110,12 @@ class ShinigamiActor extends foundry.documents.Actor {
   }
 }
 
-function dialog(title, content, callback) {
-  return DialogV2.input({window: {title}, content,
-    ok: {label: "Confirm", callback: (_event, button) => callback(button.form.elements)},
-    rejectClose: false});
+function dialog(title, content) {
+  return DialogV2.input({window: {title}, content, ok: {label: "Confirm"}, rejectClose: false});
 }
 
 function checkedInteger(value) {
-  if (value === "") return null;
+  if (value == null || String(value).trim() === "") return null;
   const number = Number(value);
   return Number.isSafeInteger(number) ? number : null;
 }
@@ -133,14 +132,16 @@ async function announce(actor, message, title) {
 }
 
 async function rollCheck(actor, label, accuracy) {
-  const options = await dialog(label, `<label>Modifier <input name="modifier" type="number" step="1" value="0"></label>
-    <label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>`, fields =>
-    ({modifier: checkedInteger(fields.modifier.value), difficulty: checkedInteger(fields.difficulty.value)}));
-  if (!options || options.modifier == null) return;
-  const totalAccuracy = accuracy + options.modifier;
+  const fields = await dialog(label, `<label>Modifier <input name="modifier" type="number" step="1" value="0"></label>
+    <label>Difficulty (optional) <input name="difficulty" type="number" step="1"></label>`);
+  if (!fields) return;
+  const modifier = checkedInteger(fields.modifier);
+  const difficulty = checkedInteger(fields.difficulty);
+  if (modifier == null) return;
+  const totalAccuracy = accuracy + modifier;
   const roll = await new foundry.dice.Roll("2d8 + @accuracy", {accuracy: totalAccuracy}).evaluate();
-  const result = checkResult(roll.dice[0].total, totalAccuracy, options.difficulty);
-  const target = options.difficulty == null ? "" : ` vs. difficulty ${options.difficulty}`;
+  const result = checkResult(roll.dice[0].total, totalAccuracy, difficulty);
+  const target = difficulty == null ? "" : ` vs. difficulty ${difficulty}`;
   const escape = document.createElement("span");
   escape.textContent = `${label}${target}${result ? ` · ${result}` : ""}`;
   await roll.toMessage({speaker: foundry.documents.ChatMessage.getSpeaker({actor}), flavor: escape.innerHTML});
@@ -153,6 +154,7 @@ const ITEM_TYPES = {
 
 class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
+    tag: "form",
     classes: [ID, "sns-actor"],
     position: {width: 790, height: 760},
     form: {submitOnChange: true, closeOnSubmit: false},
@@ -178,7 +180,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const changed = event?.target?.name;
     if (event?.type !== "change" || !changed) return data;
     // Do not persist unrelated derived resource values on a stat edit.
-    const value = foundry.utils.getProperty(data, changed);
+    const value = Object.hasOwn(data, changed) ? data[changed] : foundry.utils.getProperty(data, changed);
     return value === undefined ? {} : {[changed]: value};
   }
 
@@ -195,7 +197,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
-      lineages: LINEAGES,
+      lineages: Object.fromEntries(LINEAGES.map(label => [label, label])),
       sheetSections: [
         {label: "Character profile", fields: sheetFields(system, "profile")},
         {label: "Armament and release", fields: sheetFields(system, "armament")},
@@ -246,8 +248,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (!item || !["power","technique"].includes(item.type)) return;
-    const cost = await dialog(item.name, `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1"
-      value="${item.system.cost ?? ""}" required></label>`, fields => checkedInteger(fields.cost.value));
+    const fields = await dialog(item.name, `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1"
+      value="${item.system.cost ?? ""}" required></label>`);
+    const cost = checkedInteger(fields?.cost);
     if (cost == null || cost < 0 || this.pendingSpend) return;
     this.pendingSpend = true;
     try {
@@ -262,9 +265,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async vitality(_event, target) {
     if (!this.isEditable) return;
     const heal = target.dataset.mode === "heal";
-    const amount = await dialog(heal ? "Heal Vitality" : "Apply lethal damage",
-      '<label>Amount <input type="number" name="amount" min="1" step="1" required></label>',
-      fields => checkedInteger(fields.amount.value));
+    const fields = await dialog(heal ? "Heal Vitality" : "Apply lethal damage",
+      '<label>Amount <input type="number" name="amount" min="1" step="1" required></label>');
+    const amount = checkedInteger(fields?.amount);
     if (amount > 0) await this.document.changeVitality(heal ? amount : -amount);
   }
 
@@ -297,19 +300,21 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
+    tag: "form",
     classes: [ID, "sns-item"], position: {width: 530, height: 590},
     form: {submitOnChange: true, closeOnSubmit: false}, window: {resizable: true}
   };
   static PARTS = {main: {template: `${ROOT}/templates/item.hbs`, scrollable: [".sns-scroll"]}};
   async _prepareContext(options) {
     return {...await super._prepareContext(options), item: this.document,
-      system: this.document.system, editable: this.isEditable, actions: ACTIONS,
+      system: this.document.system, editable: this.isEditable, actions: Object.fromEntries(ACTIONS.map(action => [action, action || "—"])),
       kind: ITEM_TYPES[this.document.type], equipment: this.document.type === "equipment"};
   }
 }
 
 Hooks.once("init", () => {
   CONFIG.Actor.documentClass = ShinigamiActor;
+  CONFIG.Combat.initiative.formula = INITIATIVE_FORMULA;
   CONFIG.Actor.dataModels = {character: CharacterData, npc: CharacterData};
   CONFIG.Item.dataModels = Object.fromEntries(Object.keys(ITEM_TYPES).map(type => [type, EntryData]));
   DocumentSheetConfig.registerSheet(foundry.documents.Actor, ID, ShinigamiActorSheet, {makeDefault: true});

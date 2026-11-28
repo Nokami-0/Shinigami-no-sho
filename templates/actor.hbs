@@ -16,7 +16,7 @@
   <div class="sns-resources">
     <section>
       <label>Vitality <span><input type="number" name="system.vitality.value" value="{{system.vitality.value}}" max="{{system.vitality.max}}" {{#unless editable}}disabled{{/unless}}> / {{system.vitality.max}}</span></label>
-      <p>{{state}}{{#if system.stabilized}} · Stabilized{{/if}}</p>
+      <p>{{state}}{{#if dying}}{{#if system.stabilized}} · Stabilized{{/if}}{{/if}}</p>
       {{#if editable}}
         <button type="button" data-action="vitality" data-mode="damage">Lethal damage</button>
         <button type="button" data-action="vitality" data-mode="heal">Heal</button>
