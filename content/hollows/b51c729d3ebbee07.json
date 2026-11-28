@@ -1,0 +1,82 @@
+{
+  "_id": "b51c729d3ebbee07",
+  "_key": "!actors!b51c729d3ebbee07",
+  "name": "Hollow (Base)",
+  "type": "npc",
+  "img": "systems/shinigami-no-sho/assets/tokens/base-hollow.webp",
+  "prototypeToken": {
+    "name": "Hollow (Base)",
+    "width": 2,
+    "height": 2,
+    "actorLink": false,
+    "texture": {
+      "src": "systems/shinigami-no-sho/assets/tokens/base-hollow.webp"
+    },
+    "bar1": {
+      "attribute": "vitality"
+    },
+    "bar2": {
+      "attribute": "reiatsu"
+    },
+    "disposition": -1
+  },
+  "system": {
+    "campaignLevel": 4,
+    "lineage": "Hollow",
+    "profile": {
+      "raceSize": "Base Hollow · Large (2.4–4.8 m)"
+    },
+    "attributes": {
+      "strength": 4,
+      "dexterity": 1,
+      "agility": 2,
+      "perception": 1,
+      "intelligence": 0,
+      "vigor": 3,
+      "spirit": 1
+    },
+    "expertiseRanks": {
+      "athletics": 2,
+      "stealth": 2,
+      "readiness": 2,
+      "search": 2
+    },
+    "creatureSize": {
+      "strength": 1,
+      "vigor": 1,
+      "stealth": -1,
+      "movement": 3,
+      "reach": 2
+    },
+    "notes": "Homebrew CL 4 encounter using The Hollow Expansion and the core size table (pp. 270–271). Uses long arms to grab or rake targets. Apply the size modifier to Intimidation where appropriate. Cero becomes available at the Gillian stage."
+  },
+  "items": [
+    {
+      "_id": "7c1483a05fa96473",
+      "_key": "!actors.items!b51c729d3ebbee07.7c1483a05fa96473",
+      "name": "Hollow Claws",
+      "type": "equipment",
+      "system": {
+        "weapon": true,
+        "weaponDamage": 0,
+        "equipped": true,
+        "action": "Standard",
+        "range": "2 m",
+        "description": "Natural claws. Deal lethal unarmed damage without the normal conversion penalty. Base damage 3 with the Large size modifier."
+      }
+    },
+    {
+      "_id": "c78f95fc07218a14",
+      "_key": "!actors.items!b51c729d3ebbee07.c78f95fc07218a14",
+      "name": "Grab",
+      "type": "technique",
+      "system": {
+        "cost": 0,
+        "action": "Standard",
+        "range": "2 m",
+        "source": "Shinigami no Sho 4.5, p. 266",
+        "description": "Use an eligible melee attack to restrain the target. Resolve maintaining the hold and breaking free using the core Grab maneuver."
+      }
+    }
+  ]
+}
