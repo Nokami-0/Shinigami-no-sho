@@ -371,7 +371,10 @@
         {{#each groups}}
           <section class="sns-panel">
             <h2>{{label}}</h2>
-            {{#if @root.editable}}<button type="button" data-action="addItem" data-type="{{type}}">Add {{label}}</button>{{/if}}
+            {{#if @root.editable}}
+              <button type="button" data-action="browseItems" data-type="{{type}}">Browse {{label}} entries</button>
+              <button type="button" data-action="addItem" data-type="{{type}}">New custom {{label}}</button>
+            {{/if}}
             <ul class="sns-items">
               {{#each items}}
                 <li data-item-id="{{id}}" draggable="true">

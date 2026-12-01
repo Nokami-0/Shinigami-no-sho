@@ -300,6 +300,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
       addItem: ShinigamiActorSheet.addItem,
+      browseItems: ShinigamiActorSheet.browseItems,
       deleteItem: ShinigamiActorSheet.deleteItem,
       equip: ShinigamiActorSheet.equip,
       useItem: ShinigamiActorSheet.useItem,
@@ -719,6 +720,84 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static editItem(_event, target) {
     return this.document.items.get(target.dataset.id)?.sheet?.render({force: true});
+  }
+
+  static async browseItems(_event, target) {
+    if (!this.canEditActor || this.pendingCatalog) return;
+    const type = target.dataset.type;
+    if (!Object.hasOwn(ITEM_TYPES, type)) return;
+    const actor = this.document;
+    const lineageEntry = () => humanLineage(actor.system, actor.items)?.entries ?? [];
+    this.pendingCatalog = true;
+    try {
+      const packs = game.packs.filter(pack => pack.documentName === "Item" && pack.metadata.system === ID && pack.visible);
+      const indexes = await Promise.allSettled(packs.map(pack => pack.getIndex({fields: ["type"]})));
+      const catalog = new Map();
+      const select = document.createElement("select");
+      select.name = "entry";
+      select.required = true;
+      select.append(new Option("Choose an entry", ""));
+      const addGroup = (label, rows) => {
+        if (!rows.length) return;
+        const group = document.createElement("optgroup");
+        group.label = label;
+        for (const row of rows.sort((a,b) => a.name.localeCompare(b.name))) {
+          catalog.set(row.key, row);
+          const option = new Option(row.available === false ? `${row.name} · ${row.reason}` : row.name, row.key);
+          option.disabled = row.available === false;
+          group.append(option);
+        }
+        select.append(group);
+      };
+      const lineageOptions = lineageEntry().filter(entry => entry.type === type);
+      addGroup(actor.system.lineage, lineageOptions.map(entry => ({
+        key: `lineage:${entry.id}`, id: entry.id, name: entry.name,
+        available: entry.eligible && !entry.owned, reason: entry.owned ? "On sheet" : entry.requires || "Locked"
+      })));
+      indexes.forEach((result, index) => {
+        if (result.status !== "fulfilled") return;
+        const pack = packs[index];
+        const rows = [...result.value].filter(entry => entry.type === type &&
+          !lineageOptions.some(option => option.name === entry.name) &&
+          !(entry.name === "Blut" && actor.system.lineage !== "Quincy") &&
+          !(actor.system.lineage === "Quincy" && /^(Kidō|Zanpakutō)(?:$|\s)/i.test(entry.name)));
+        addGroup(pack.metadata.label, rows.map(entry => ({
+          key: `${pack.collection}:${entry._id}`, pack, id: entry._id, name: entry.name
+        })));
+      });
+      if (!select.querySelector("optgroup")) return ui.notifications.warn("No catalog entries are available for this category.");
+      if (indexes.some(result => result.status === "rejected")) ui.notifications.warn("Some catalog packs could not be loaded.");
+      const budget = advancement(actor.system, actor.items);
+      const funding = type === "aptitude" ? `<label>Aptitude funding <select name="funding">
+        <option value="free" ${budget.freeAptitudes >= 3 ? "disabled" : ""}>Free aptitude slot</option>
+        <option value="paid">Buy for 2 Power Points</option></select></label>` : "";
+      const powerCost = type === "power" ? "<p>Train the selected power at its listed starting level, with a minimum of Lv. 1. Costs use your shared Power Points.</p>" : "";
+      const fields = await dialog(`Browse ${ITEM_TYPES[type]} entries`,
+        `<label>${ITEM_TYPES[type]} ${select.outerHTML}</label>${funding}${powerCost}`);
+      const row = catalog.get(fields?.entry);
+      if (!row || !this.canEditActor) return;
+      if (type === "aptitude" && !["free", "paid"].includes(fields.funding)) return;
+      if (!row.pack) {
+        await ShinigamiActorSheet.lineageEntry.call(this, _event, {dataset: {entry: row.id, funding: fields.funding}});
+        return;
+      }
+      const source = await row.pack.getDocument(row.id);
+      if (!source || source.type !== type || !this.canEditActor) return;
+      const data = source.toObject();
+      delete data._id;
+      if (type === "power") data.system.level = Math.max(1, data.system.level ?? 0);
+      if (type === "aptitude") data.system.aptitudeFunding = fields.funding;
+      const currentBudget = advancement(actor.system, actor.items);
+      const issue = purchaseIssue(currentBudget, null, data);
+      if (issue) return ui.notifications.warn(issue);
+      const points = powerPointCost(data);
+      if (points && !await DialogV2.confirm({window: {title: "Confirm purchase"},
+        content: `<p>Spend ${points} Power Points?</p>`, rejectClose: false})) return;
+      if (!this.canEditActor) return;
+      await actor.createEmbeddedDocuments("Item", [data]);
+    } finally {
+      this.pendingCatalog = false;
+    }
   }
 
   static async addItem(_event, target) {
