@@ -1,6 +1,6 @@
 import {APTITUDE_DETAILS} from "./rule-details.mjs";
 import {coreAptitudes} from "./core-aptitudes.mjs";
-import {effectCatalog} from "./lineage-effects.mjs";
+import {effectCatalog, learnedReleaseArmor} from "./lineage-effects.mjs";
 import {humanLineage} from "./human-lineages.mjs";
 import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arrancar.mjs";
 import {LINEAGE_SHEETS} from "./lineages.mjs";
@@ -173,6 +173,7 @@ class CharacterData extends foundry.abstract.TypeDataModel {
     const activeForm = releaseForm(this);
     const profile = itemReleaseProfile(items, activeForm) ?? this.releases[activeForm];
     const passive = passiveBonuses(items, this.bankaiActive, activeForm);
+    const learnedArmor = learnedReleaseArmor(this, items, activeForm);
     const hollow = hollowProgress(this);
     if (hollow?.adaptationLabel && hollow.adaptation === "reflexes") {
       passive.read += 1;
@@ -181,8 +182,8 @@ class CharacterData extends foundry.abstract.TypeDataModel {
     if (hollow?.adaptationLabel && hollow.adaptation === "hide") passive.hardness = Math.max(1, passive.hardness);
     const stats = derive(this, passive, profile);
     this.effectiveAttributes = stats.attributes;
-    this.bodyHardness = Math.max(this.baseHardness, passive.hardness, profile?.hardness ?? 0);
-    this.absorptionMax = passive.bankaiAbsorption;
+    this.bodyHardness = Math.max(this.baseHardness, passive.hardness, profile?.hardness ?? 0, learnedArmor.hardness);
+    this.absorptionMax = Math.max(passive.bankaiAbsorption, learnedArmor.absorption);
     this.absorption = Math.max(0, this.absorptionMax - this.absorptionSpent);
     this.vitality.max = stats.vitalityMax;
     this.reiatsu.max = stats.reiatsuMax;
@@ -212,6 +213,7 @@ class EntryData extends foundry.abstract.TypeDataModel {
           ...Object.fromEntries(Object.keys(COMBAT).map(key => [key, integer()]))
         })])))
       }),
+      effectReleases: new StringField({initial: "", blank: true}),
       learnedEffects: new StringField({initial: "", blank: true}),
       inheritedEffects: new StringField({initial: "", blank: true}),
       aptitudeFunding: new StringField({initial: "", blank: true, choices: ["", "free", "paid", "granted"]}),
@@ -322,6 +324,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       lineageRule: ShinigamiActorSheet.lineageRule,
       lineageEntry: ShinigamiActorSheet.lineageEntry,
       lineageEffect: ShinigamiActorSheet.lineageEffect,
+      formEffect: ShinigamiActorSheet.formEffect,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -382,7 +385,8 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: (type === "equipment" && item.system.weapon && item.system.equipped) || (type === "power" && Boolean(item.system.zanpakuto?.weaponType)), usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
+          pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: (type === "equipment" && item.system.weapon && item.system.equipped) || (type === "power" && Boolean(item.system.zanpakuto?.weaponType)), usable: ["power","technique"].includes(type) && !item.system.passive?.enabled &&
+            !(isZanpakuto(item) && ["Shinigami", "Custom"].includes(system.lineage))}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === activeTab;
@@ -431,6 +435,70 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
     };
+  }
+
+  static async formEffect(_event, target) {
+    if (!this.canEditActor || this.pendingFormEffect) return;
+    const actor = this.document;
+    const item = actor.items.get(target.dataset.power);
+    if (!item) return;
+    const key = target.dataset.effect;
+    const index = key?.startsWith("recorded-") ? checkedInteger(key.slice(9)) : null;
+    const selection = () => {
+      const group = effectCatalog(actor.system, actor.items).find(candidate => candidate.id === item.id);
+      if (!group?.formScoped) return null;
+      const row = index == null ? group.rows.find(candidate => candidate.id === key && candidate.learned)
+        : group.recorded[index];
+      return row?.release ? {group, row} : null;
+    };
+    const initial = selection();
+    if (!initial) return;
+    this.pendingFormEffect = true;
+    try {
+      const {row} = initial;
+      if (target.dataset.mode === "assign") {
+        const scopes = row.release.bankaiOnly ? [["bankai", "Bankai"]] :
+          [["shikai", "Shikai"], ["bankai", "Bankai"], ["both", "Shikai and Bankai"]];
+        const options = scopes.map(([id, label]) =>
+          `<option value="${id}" ${row.release.scope === id ? "selected" : ""}>${label}</option>`).join("");
+        const fields = await dialog("Assign release effect",
+          `<label>Technique name <input name="name" placeholder="Use the effect name"></label>
+          <label>Available in <select name="scope">${options}</select></label>
+          <label>Effect mode <select name="kind"><option value="active">Active</option>
+          <option value="passive" ${row.release.passive ? "selected" : ""}>Passive</option></select></label>`);
+        const current = selection();
+        if (!fields || !current || current.row.name !== row.name || !this.canEditActor ||
+            !scopes.some(([id]) => id === fields.scope)) return;
+        const previousName = current.row.release.displayName !== current.row.name ? current.row.release.displayName : "";
+        const config = {scope: fields.scope, name: fields.name?.trim() || previousName,
+          passive: fields.kind === "passive"};
+        if (index == null) {
+          await item.update({"system.effectReleases": JSON.stringify({...current.group.configuration, [key]: config})});
+        } else {
+          const entries = current.group.extra.map((entry, position) => position === index ? {...entry, release: config} : entry);
+          await item.update({"system.inheritedEffects": JSON.stringify(entries)});
+        }
+      } else if (target.dataset.mode === "use") {
+        if (!row.release.active || row.release.passive) return ui.notifications.warn("This effect requires its assigned release.");
+        const costFields = await dialog(row.release.displayName,
+          `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1" value="${row.min}" required></label>`);
+        const cost = checkedInteger(costFields?.cost);
+        const current = selection();
+        if (cost == null || cost < 0 || !current?.row.release.active || current.row.release.passive ||
+            current.row.name !== row.name || !this.canEditActor) return;
+        if (this.pendingSpend) return;
+        this.pendingSpend = true;
+        try {
+          if (cost > actor.system.reiatsu.value) return ui.notifications.warn("Insufficient Reiatsu.");
+          if (cost) await actor.update({"system.reiatsu.value": actor.system.reiatsu.value - cost});
+          await announce(actor, `Reiatsu spent ${cost} · ${current.row.name}${current.row.details ? ` · ${current.row.details}` : ""}`, current.row.release.displayName);
+        } finally {
+          this.pendingSpend = false;
+        }
+      }
+    } finally {
+      this.pendingFormEffect = false;
+    }
   }
 
   static async lineageEffect(_event, target) {
@@ -868,6 +936,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (!item || item.system.passive?.enabled || !["power","technique"].includes(item.type)) return;
+    if (isZanpakuto(item) && ["Shinigami", "Custom"].includes(actor.system.lineage)) {
+      return ui.notifications.warn("Choose the learned effect from this power’s Effects list.");
+    }
     const fields = await dialog(item.name, `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1"
       value="${item.system.cost ?? ""}" required></label>`);
     const cost = checkedInteger(fields?.cost);
@@ -912,7 +983,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this.pendingRelease = true;
     try {
       if (before !== form) {
-        const evolves = form === "bankai" && passiveBonuses(actor.items, true).bankaiAbsorption > 0;
+        const evolves = form === "bankai" &&
+          Math.max(passiveBonuses(actor.items, true).bankaiAbsorption,
+            learnedReleaseArmor(actor.system, actor.items, "bankai").absorption) > 0;
         const armor = evolves ? actor.items.filter(item => item.type === "equipment" && item.system.equipped
           && !item.system.destroyed && item.system.armor) : [];
         if (form !== "sealed") {

@@ -35,6 +35,9 @@ For Block or Anticipate, enter the attacker's raw dice, final accuracy and criti
 
 ## Shikai and Bankai forms
 
+Use Powers → Zanpakutō effects to learn or record an effect, then choose **Assign form** to give it a technique name and assign it to Shikai, Bankai, or both. Learned effects default to Shikai. The **Use effect** button is available only during its assigned release and prompts for Reiatsu. Body Armor applies automatically in its assigned form. The Bankai Armor evolution is Bankai-only. Resolve other effect outcomes with the printed rules, or use configured numeric passives for supported modifiers.
+
+
 Open the actor's Zanpakutō power item in Powers to set its sealed weapon type and damage. Selecting a weapon type locks it. Customize both release profiles and enable **Use this item's release profiles on the actor** to apply those settings during transformation. Actors can keep using their existing lineage-tab profiles by leaving the item option off. Numeric passive modifiers can use a linked power level and apply in any form or a specific form. Rules written in the Effects and appearance field are table references.
 
 

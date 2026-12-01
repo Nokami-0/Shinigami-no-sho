@@ -395,8 +395,18 @@
                 <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="record">Record another effect</button>
               {{/if}}{{/if}}
               <ul>
-                {{#each extra}}
+                {{#each recorded}}
                   <li>{{name}} · Lv. {{min}} · Recorded
+                    {{#if release}}
+                      · {{release.displayName}} · {{#if (eq release.scope "both")}}Shikai and Bankai{{else}}{{#if (eq release.scope "bankai")}}Bankai{{else}}Shikai{{/if}}{{/if}}
+                      {{#if release.active}} · Active{{else}} · Inactive{{/if}}
+                      {{#if @root.editable}}
+                        <button type="button" data-action="formEffect" data-mode="assign" data-power="{{../id}}" data-effect="{{id}}">Assign form</button>
+                        {{#if release.active}}{{#unless release.passive}}
+                          <button type="button" data-action="formEffect" data-mode="use" data-power="{{../id}}" data-effect="{{id}}">Use effect</button>
+                        {{/unless}}{{/if}}
+                      {{/if}}
+                    {{/if}}
                     {{#if @root.editable}}<button type="button" data-action="lineageEffect" data-mode="remove-record"
                       data-power="{{../id}}" data-effect="{{@index}}">Remove</button>{{/if}}
                   </li>
@@ -405,6 +415,16 @@
                   <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
                     {{#if required}}{{#if canLearn}} · Requires {{required}}{{/if}}{{/if}}
                     {{#if details}}<details><summary>Rules summary</summary><p>{{details}}</p></details>{{/if}}
+                    {{#if release}}
+                      · {{release.displayName}} · {{#if (eq release.scope "both")}}Shikai and Bankai{{else}}{{#if (eq release.scope "bankai")}}Bankai{{else}}Shikai{{/if}}{{/if}}
+                      {{#if release.active}} · Active{{else}} · Inactive{{/if}}
+                      {{#if @root.editable}}
+                        <button type="button" data-action="formEffect" data-mode="assign" data-power="{{../id}}" data-effect="{{id}}">Assign form</button>
+                        {{#if release.active}}{{#unless release.passive}}
+                          <button type="button" data-action="formEffect" data-mode="use" data-power="{{../id}}" data-effect="{{id}}">Use effect</button>
+                        {{/unless}}{{/if}}
+                      {{/if}}
+                    {{/if}}
                     {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{lockReason}}{{/unless}}{{/if}}
                     {{#if @root.editable}}
                       {{#if learned}}

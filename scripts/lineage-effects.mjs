@@ -1,3 +1,4 @@
+import {releaseForm} from "./rules.mjs";
 import {EFFECT_DETAILS} from "./rule-details.mjs";
 
 const weaponry = [
@@ -182,7 +183,49 @@ function recordedEffects(text) {
   }
 }
 
-export function effectCatalog(system, items) {
+function assignments(text) {
+  try {
+    const value = JSON.parse(text || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+const PASSIVE_RELEASE_EFFECTS = new Set([
+  "body-range", "body-form", "body-armor", "body-defense", "body-gestural", "body-cut",
+  "body-energize", "body-extra", "body-cut-5", "body-form-5", "body-armor-6",
+  "element-natural", "element-shield"
+]);
+
+export function releaseEffectState(row, configuration, form) {
+  const bankaiOnly = row.id === "body-armor-6" || (row.id.startsWith("kido-") && row.min >= 8);
+  const scope = bankaiOnly ? "bankai" : ["shikai", "bankai", "both"].includes(configuration?.scope)
+    ? configuration.scope : "shikai";
+  return {
+    bankaiOnly, scope,
+    displayName: typeof configuration?.name === "string" && configuration.name.trim() ? configuration.name.trim() : row.name,
+    passive: PASSIVE_RELEASE_EFFECTS.has(row.id) || Boolean(configuration?.passive),
+    active: !row.dormant && (scope === form || (scope === "both" && ["shikai", "bankai"].includes(form)))
+  };
+}
+
+export function learnedReleaseArmor(system, items, form) {
+  if (!["shikai", "bankai"].includes(form)) return {hardness: 0, absorption: 0};
+  let hardness = 0;
+  let absorption = 0;
+  for (const group of effectCatalog(system, items, form)) {
+    if (group.rows.some(row => row.id === "body-armor-6" && row.learned && row.release?.active)) {
+      hardness = 1;
+      absorption = Math.max(absorption, 2 * group.level);
+    } else if (group.rows.some(row => row.id === "body-armor" && row.learned && row.release?.active)) {
+      hardness = 1;
+    }
+  }
+  return {hardness, absorption};
+}
+
+export function effectCatalog(system, items, activeForm = releaseForm(system)) {
   const type = system.humanLineage.type;
   const powers = system.lineage === "Fullbringer"
     ? {fullbring: {label: "Soul Manifestation", entries: [...(FULLBRING[type] ?? []), ...(type === "Weaponry" ? BODY_EFFECTS : KIDO_EFFECTS), ...(type === "Reconstruction" ? ELEMENTAL_EFFECTS : [])], inherited: FULLBRING_INHERITED[type]}}
@@ -196,6 +239,9 @@ export function effectCatalog(system, items) {
     const group = Object.keys(powers).find(key => aliases[key].test(item.name.trim()));
     const zanpakuto = /^(zanpakut[oōu]+|resurrecci[oó]n)(?:$|\s|:)/i.test(item.name.trim());
     const school = item.system.zanpakuto?.effectType;
+    const formScoped = /^(zanpakut[oōu]+)(?:$|\s|:)/i.test(item.name.trim()) &&
+      ["Shinigami", "Custom"].includes(system.lineage);
+    const configuration = assignments(item.system.effectReleases);
     const releaseEntries = school === "Body" ? BODY_EFFECTS
       : school === "Kidō" ? KIDO_EFFECTS
       : school === "Elemental" ? [...KIDO_EFFECTS.filter(([, name]) =>
@@ -233,12 +279,20 @@ export function effectCatalog(system, items) {
       const lockReason = !prerequisitesMet ? `Requires ${required}`
         : level < min ? `Requires power Lv. ${min}`
         : !hasOpenSlot(min) ? "No eligible effect slot available" : "";
-      return {id, name, min, page, details: EFFECT_DETAILS[id], required, learned, tiered: group !== "schrift",
+      const row = {id, name, min, page, details: EFFECT_DETAILS[id], required, learned, tiered: group !== "schrift",
         lockReason, canLearn: !learned && !lockReason,
         dormant: learned && (level < min || !prerequisitesMet || (group === "fullbring" && !unlocked && (min >= 6 || id.endsWith("-6") || id.endsWith("-7") || id.endsWith("-9"))))};
+      if (formScoped && learned) row.release = releaseEffectState(row,
+        Object.hasOwn(configuration, id) ? configuration[id] : null, activeForm);
+      return row;
     }).sort((a,b) => a.min-b.min);
-    return [{id: item.id, label, rows, inherited, level, slots, used: slotLevels.length,
-      selected: [...selected], extra, allowInherited: group !== "schrift", hasOpenSlot,
+    const recorded = extra.map((row, index) => {
+      if (!formScoped) return row;
+      const effect = {...row, id: `recorded-${index}`, dormant: row.min > level};
+      return {...effect, release: releaseEffectState(effect, row.release, activeForm)};
+    });
+    return [{id: item.id, label, rows, recorded, inherited, level, slots, used: slotLevels.length,
+      selected: [...selected], extra, configuration, formScoped, allowInherited: group !== "schrift", hasOpenSlot,
       choices: rows.filter(row => row.canLearn)}];
   });
 }
