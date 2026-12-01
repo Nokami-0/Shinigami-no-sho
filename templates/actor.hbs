@@ -190,7 +190,7 @@
                 {{/if}}
               </div>
               {{#if fullbringer}}
-                <p>Fullbring · {{#if fullbringReady}}Qualified{{else}}Requires Soul Manifestation Lv. 3 and a Vector Object{{/if}}</p>
+                <p>Fullbring · {{#if fullbringReady}}Qualified{{else}}Requires Soul Manifestation Lv. 3 and a Vector Object (except Reconstruction){{/if}}</p>
                 <p>Completion · {{#if completeEligible}}{{#if @root.system.humanLineage.completed}}Complete{{else}}Ready for the DC 20 Stamina or Spirit trial{{/if}}{{else}}Requires Soul Manifestation Lv. 6{{/if}}. Incomplete Fullbring cannot use Lv. 6+ effects or evolutions.</p>
               {{else}}
                 <p>Vollständig · {{#if vollstandigReady}}Qualified{{else}}Requires Control 14, Heilige Kunst Lv. 7, Blut and a focus object{{/if}}.</p>
@@ -198,6 +198,36 @@
               {{/if}}
             </section>
           {{/with}}
+          {{#each @root.lineageEffects}}
+            <details class="sns-panel sns-profile">
+              <summary>{{label}} effects · {{used}} / {{slots}} selected</summary>
+              <p>{{inherited}}</p>
+              {{#if allowInherited}}{{#if @root.editable}}
+                <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="record">Record inherited effect</button>
+              {{/if}}{{/if}}
+              <ul>
+                {{#each extra}}
+                  <li>{{name}} · Lv. {{min}} · Recorded
+                    {{#if @root.editable}}<button type="button" data-action="lineageEffect" data-mode="remove-record"
+                      data-power="{{../id}}" data-effect="{{@index}}">Remove</button>{{/if}}
+                  </li>
+                {{/each}}
+                {{#each rows}}
+                  <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
+                    {{#if required}} · Requires {{required}}{{/if}}
+                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · Locked{{/unless}}{{/if}}
+                    {{#if @root.editable}}
+                      {{#if learned}}
+                        <button type="button" data-action="lineageEffect" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
+                      {{else}}{{#if canLearn}}
+                        <button type="button" data-action="lineageEffect" data-power="{{../id}}" data-effect="{{id}}">Learn</button>
+                      {{/if}}{{/if}}
+                    {{/if}}
+                  </li>
+                {{/each}}
+              </ul>
+            </details>
+          {{/each}}
           {{#if @root.arrancar}}
             {{#with @root.arrancar}}
               <section class="sns-panel">

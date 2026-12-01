@@ -1,3 +1,4 @@
+import {effectCatalog} from "./lineage-effects.mjs";
 import {humanLineage} from "./human-lineages.mjs";
 import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arrancar.mjs";
 import {LINEAGE_SHEETS} from "./lineages.mjs";
@@ -186,6 +187,8 @@ class EntryData extends foundry.abstract.TypeDataModel {
       range: new StringField({initial: ""}), duration: new StringField({initial: ""}),
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       purchaseAdjustment: integer(),
+      learnedEffects: new StringField({initial: "", blank: true}),
+      inheritedEffects: new StringField({initial: "", blank: true}),
       aptitudeFunding: new StringField({initial: "", blank: true, choices: ["", "free", "paid", "granted"]}),
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
       hollowNatural: new BooleanField({initial: false}),
@@ -292,6 +295,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       hollow: ShinigamiActorSheet.hollow,
       lineageRule: ShinigamiActorSheet.lineageRule,
       lineageEntry: ShinigamiActorSheet.lineageEntry,
+      lineageEffect: ShinigamiActorSheet.lineageEffect,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -366,7 +370,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
       lineage,
-      arrancar, humanArts, fullbringTypes: FULLBRING_TYPES,
+      arrancar, humanArts, lineageEffects: effectCatalog(system, actor.items), fullbringTypes: FULLBRING_TYPES,
       lineageRules: (lineage.rules ?? []).map(([label, reference]) => ({label, reference})),
       lineageFields: lineage.fields.map((label, index) => ({
         label, path: `system.lineageNotes.${lineageKey}.field${index}`,
@@ -400,6 +404,41 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
     };
+  }
+
+  static async lineageEffect(_event, target) {
+    if (!this.canEditActor || this.pendingLineageEffect) return;
+    const actor = this.document;
+    const item = actor.items.get(target.dataset.power);
+    if (!item) return;
+    const getCatalog = () => effectCatalog(actor.system, actor.items).find(group => group.id === item.id);
+    const group = getCatalog();
+    if (!group) return;
+    this.pendingLineageEffect = true;
+    try {
+      if (target.dataset.mode === "record") {
+        if (!group.allowInherited) return;
+        const fields = await dialog("Record a permitted inherited effect",
+          '<label>Effect name <input name="name" required></label><label>Minimum effect level <input name="level" type="number" min="1" step="1" required></label>');
+        const name = fields?.name?.trim();
+        const min = checkedInteger(fields?.level);
+        const current = getCatalog();
+        if (!name || min == null || min < 1 || !current?.allowInherited) return;
+        if (!current.fitsAtLevel(min)) return ui.notifications.warn("No available effect slot at that level.");
+        if (current.extra.some(row => row.name.toLowerCase() === name.toLowerCase())) return;
+        await item.update({"system.inheritedEffects": JSON.stringify([...current.extra, {name, min}])});
+      } else if (target.dataset.mode === "remove-record") {
+        const index = checkedInteger(target.dataset.effect);
+        await item.update({"system.inheritedEffects": JSON.stringify(group.extra.filter((_, i) => i !== index))});
+      } else {
+        const row = group.rows.find(entry => entry.id === target.dataset.effect);
+        if (!row || (!row.learned && !row.canLearn)) return;
+        const selected = row.learned ? group.selected.filter(id => id !== row.id) : [...group.selected, row.id];
+        await item.update({"system.learnedEffects": selected.join(",")});
+      }
+    } finally {
+      this.pendingLineageEffect = false;
+    }
   }
 
   static async lineageEntry(_event, target) {
@@ -704,7 +743,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const arrancar = arrancarReleases(actor.system, actor.items);
     const humanArts = humanLineage(actor.system, actor.items);
     if (before !== form && form === "fullbring" && !humanArts?.fullbringReady) {
-      return ui.notifications.warn("Fullbring requires Soul Manifestation Lv. 3 and a Vector Object.");
+      return ui.notifications.warn("Fullbring requires Soul Manifestation Lv. 3 and a Vector Object, except for Reconstruction.");
     }
     if (before !== form && form === "vollstandig" && !humanArts?.vollstandigReady) {
       return ui.notifications.warn("Vollständig requires Control 14, Heilige Kunst 7, Blut, and a focus object.");

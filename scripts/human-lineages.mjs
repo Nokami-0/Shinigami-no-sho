@@ -56,6 +56,6 @@ export function humanLineage(system, items) {
       (entry.id === "soul" && soul > 0) || (entry.id === "sacredArts" && sacredArts > 0) || (entry.id === "blut" && blut)
   }));
   return {fullbringer, entries, soul, completeEligible: soul >= 6, control, sacredArts,
-    fullbringReady: soul >= 3 && Boolean(config.vector.trim()),
+    fullbringReady: soul >= 3 && (config.type === "Reconstruction" || Boolean(config.vector.trim())),
     vollstandigReady: control >= 14 && sacredArts >= 7 && blut && Boolean(config.focus.trim())};
 }
