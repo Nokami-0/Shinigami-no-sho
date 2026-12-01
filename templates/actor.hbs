@@ -145,6 +145,49 @@
               {{/each}}
             </div>
           </section>
+          {{#with @root.humanArts}}
+            <section class="sns-panel">
+              <h2>{{#if fullbringer}}Fullbring progression{{else}}Quincy arts and requirements{{/if}}</h2>
+              <ul>
+                {{#each entries}}
+                  <li><strong>{{name}}</strong> · {{#if owned}}On sheet{{else}}{{#if eligible}}Qualified{{else}}Locked{{/if}}{{/if}}
+                    {{#if requires}} · {{requires}}{{/if}}
+                    {{#if eligible}}{{#unless owned}}{{#if @root.editable}}
+                      <button type="button" data-action="lineageEntry" data-entry="{{id}}">Add</button>
+                    {{/if}}{{/unless}}{{/if}}
+                  </li>
+                {{/each}}
+              </ul>
+              <div class="sns-fields">
+                {{#if fullbringer}}
+                  <label>Vector Object <input name="system.humanLineage.vector" value="{{@root.system.humanLineage.vector}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                  <label>Fullbring type
+                    <select name="system.humanLineage.type" {{#unless @root.editable}}disabled{{/unless}}>
+                      {{#each @root.fullbringTypes}}
+                        <option value="{{this}}" {{#if (eq this @root.system.humanLineage.type)}}selected{{/if}}>{{this}}</option>
+                      {{/each}}
+                    </select>
+                  </label>
+                  {{#if completeEligible}}
+                    <label><input type="checkbox" name="system.humanLineage.completed" {{#if @root.system.humanLineage.completed}}checked{{/if}}
+                      {{#unless @root.editable}}disabled{{/unless}}> Fullbring completion trial passed</label>
+                  {{/if}}
+                {{else}}
+                  <label>Vollständig focus <input name="system.humanLineage.focus" value="{{@root.system.humanLineage.focus}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                  <label>Schrift letter and concept <input name="system.humanLineage.schrift" value="{{@root.system.humanLineage.schrift}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                  <label><input type="checkbox" name="system.humanLineage.awakened" {{#if @root.system.humanLineage.awakened}}checked{{/if}}
+                    {{#unless @root.editable}}disabled{{/unless}}> Soul-awakening ritual completed</label>
+                {{/if}}
+              </div>
+              {{#if fullbringer}}
+                <p>Fullbring · {{#if fullbringReady}}Qualified{{else}}Requires Soul Manifestation Lv. 3 and a Vector Object{{/if}}</p>
+                <p>Completion · {{#if completeEligible}}{{#if @root.system.humanLineage.completed}}Complete{{else}}Ready for the DC 20 Stamina or Spirit trial{{/if}}{{else}}Requires Soul Manifestation Lv. 6{{/if}}. Incomplete Fullbring cannot use Lv. 6+ effects or evolutions.</p>
+              {{else}}
+                <p>Vollständig · {{#if vollstandigReady}}Qualified{{else}}Requires Control 14, Heilige Kunst Lv. 7, Blut and a focus object{{/if}}.</p>
+                <p>Resolve the 8 Vitality cost, 2 Reiatsu gained per Heilige Kunst level, sustained duration, and exhaustion at the table. Configure +4 Dexterity, +2 Body Hardness and any other applicable bonuses in the form. Letzt Stil has separate glove rules (p. 242).</p>
+              {{/if}}
+            </section>
+          {{/with}}
           {{#if @root.arrancar}}
             {{#with @root.arrancar}}
               <section class="sns-panel">

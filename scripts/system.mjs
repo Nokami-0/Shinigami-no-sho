@@ -1,3 +1,4 @@
+import {humanLineage} from "./human-lineages.mjs";
 import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arrancar.mjs";
 import {LINEAGE_SHEETS} from "./lineages.mjs";
 import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
@@ -6,7 +7,8 @@ import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState,
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
-const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección", segunda: "Segunda Etapa"};
+const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección", segunda: "Segunda Etapa", fullbring: "Fullbring", vollstandig: "Vollständig"};
+const FULLBRING_TYPES = ["Weaponry", "Space-Time", "Reality", "Reconstruction"];
 const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum Reiatsu modifier",
   initiative: "Initiative modifier", hardness: "Body Hardness"};
 const INITIATIVE_FORMULA = "1d8 + @initiative";
@@ -121,6 +123,16 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       }),
       baseHardness: integer(0, {min: 0}),
       releases: new SchemaField(Object.fromEntries(Object.keys(RELEASES).map(form => [form, releaseSchema()]))),
+      humanLineage: new SchemaField({
+        vector: new StringField({initial: "", blank: true}),
+        type: new StringField({initial: "Weaponry", choices: FULLBRING_TYPES}),
+        completed: new BooleanField({initial: false}),
+        focus: new StringField({initial: "", blank: true}),
+        awakened: new BooleanField({initial: false}),
+        schrift: new StringField({initial: "", blank: true})
+      }),
+      fullbringActive: new BooleanField({initial: false}),
+      vollstandigActive: new BooleanField({initial: false}),
       arrancarRelease: new SchemaField({
         power: new StringField({initial: "", blank: true}),
         type: new StringField({initial: "Body", choices: ["Body", "Kidō", "Elemental"]}),
@@ -278,6 +290,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       advancePower: ShinigamiActorSheet.advancePower,
       hollow: ShinigamiActorSheet.hollow,
       lineageRule: ShinigamiActorSheet.lineageRule,
+      lineageEntry: ShinigamiActorSheet.lineageEntry,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -320,6 +333,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const lineageKey = Object.hasOwn(LINEAGE_SHEETS, system.lineage) ? system.lineage : "Custom";
     const activeForm = releaseForm(system);
     const arrancar = arrancarReleases(system, actor.items);
+    const humanArts = humanLineage(system, actor.items);
     const forms = lineage.forms ?? [];
     const activeTab = this.activeActorTab ?? (lineageKey === "Custom" ? "main" : "lineage");
     const progress = advancement(system, actor.items);
@@ -342,7 +356,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
       lineage,
-      arrancar,
+      arrancar, humanArts, fullbringTypes: FULLBRING_TYPES,
       lineageRules: (lineage.rules ?? []).map(([label, reference]) => ({label, reference})),
       lineageFields: lineage.fields.map((label, index) => ({
         label, path: `system.lineageNotes.${lineageKey}.field${index}`,
@@ -352,9 +366,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       releaseLabel: system.releases[activeForm]?.name || RELEASES[activeForm] || "Sealed",
       releases: forms.map(id => ({
         label: RELEASES[id],
-        canRelease: !arrancar || id === activeForm || (id === "resurreccion"
+        canRelease: id === activeForm || (humanArts
+          ? (id === "fullbring" ? humanArts.fullbringReady : humanArts.vollstandigReady)
+          : !arrancar || (id === "resurreccion"
           ? arrancar.eligible && arrancar.hollowReady && activeForm !== "segunda"
-          : arrancar.secondReady && activeForm === "resurreccion" && system.reiatsu.value >= 1),
+          : arrancar.secondReady && activeForm === "resurreccion" && system.reiatsu.value >= 1)),
         id, config: system.releases[id],
         modifiers: Object.entries(ATTRIBUTES).map(([key, label]) => ({
           label, path: `system.releases.${id}.attributes.${key}`,
@@ -374,6 +390,22 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
     };
+  }
+
+  static async lineageEntry(_event, target) {
+    if (!this.canEditActor || this.pendingLineageEntry) return;
+    const actor = this.document;
+    const entry = humanLineage(actor.system, actor.items)?.entries.find(option => option.id === target.dataset.entry);
+    if (!entry?.eligible || entry.owned) return;
+    this.pendingLineageEntry = true;
+    try {
+      const {type, name, description, page, action = "", cost = null, requires = ""} = entry;
+      await actor.createEmbeddedDocuments("Item", [{type, name, system: {
+        description, source: `Core pp. ${page}`, prerequisites: requires, action, cost
+      }}]);
+    } finally {
+      this.pendingLineageEntry = false;
+    }
   }
 
   static async lineageRule(_event, target) {
@@ -663,6 +695,13 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (form !== "sealed" && !forms.includes(form)) return;
     const before = releaseForm(actor.system);
     const arrancar = arrancarReleases(actor.system, actor.items);
+    const humanArts = humanLineage(actor.system, actor.items);
+    if (before !== form && form === "fullbring" && !humanArts?.fullbringReady) {
+      return ui.notifications.warn("Fullbring requires Soul Manifestation Lv. 3 and a Vector Object.");
+    }
+    if (before !== form && form === "vollstandig" && !humanArts?.vollstandigReady) {
+      return ui.notifications.warn("Vollständig requires Control 14, Heilige Kunst 7, Blut, and a focus object.");
+    }
     if (before === "segunda" && form === "resurreccion") {
       return ui.notifications.warn("Segunda Etapa lasts until the release ends.");
     }
@@ -699,7 +738,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           "system.shikaiActive": form === "shikai",
           "system.bankaiActive": form === "bankai",
           "system.resurreccionActive": form === "resurreccion" || form === "segunda",
-          "system.segundaActive": form === "segunda"
+          "system.segundaActive": form === "segunda",
+          "system.fullbringActive": form === "fullbring",
+          "system.vollstandigActive": form === "vollstandig"
         };
         if (form === "segunda") changes["system.reiatsu.value"] = actor.system.reiatsu.value - 1;
         if (form === "bankai") changes["system.absorptionSpent"] = 0;

@@ -59,6 +59,8 @@ export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, 
 }
 
 export function releaseForm(system) {
+  if (system.fullbringActive) return "fullbring";
+  if (system.vollstandigActive) return "vollstandig";
   if (system.segundaActive) return "segunda";
   if (system.resurreccionActive) return "resurreccion";
   if (system.bankaiActive) return "bankai";
