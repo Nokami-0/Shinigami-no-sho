@@ -29,7 +29,7 @@ The Passive Effects compendium contains **Armor (Zanpakutō)**. Add it to an act
 
 ## Advancement and combat resolution
 
-The Powers tab totals owned Power levels against the normal Campaign Level budget. Use **Upgrade** to spend an available point within the power-level cap. Set item cost adjustments for discounted or free levels, and the actor's budget adjustment for alternate advancement. Because the prose and table disagree, the normal power budget follows the evolution table and its Captain-Commander exception. The Main tab displays attribute and purchased expertise totals.
+The Powers tab totals owned Power levels and purchased aptitudes against the normal Campaign Level budget. Use **Upgrade** to spend an available point within the power-level cap. Set item cost adjustments for discounted or free levels, and the actor's budget adjustment for alternate advancement. Because the prose and table disagree, the normal power budget follows the evolution table and its Captain-Commander exception. The Main tab displays attribute and purchased expertise totals.
 
 For Block or Anticipate, enter the attacker's raw dice, final accuracy and critical threshold to resolve the opposition. Leaving the attack dice blank produces a defense roll for manual comparison. Use the separate bleeding stack and dying controls to resolve their effects. The Mechanics Guide compendium lists covered systems and their rules references. Lineage-specific powers, custom Effects, and optional variants still require rules judgment.
 
@@ -41,7 +41,7 @@ Resolve release action, Reiatsu cost, eligibility, and duration at the table. Us
 
 ## Fullbringer and Quincy
 
-The Fullbring and Quincy arts tabs show available lineage entries and prerequisites. Add an eligible entry to the actor and use Powers → Upgrade to buy power levels. Fullbringers can record a Vector Object, type and completion trial, and configure a Fullbring form. Quincy can record a Schrift concept and ritual, check Sacred Form prerequisites and configure Vollständig. Form profiles control the token and saved modifiers. The listed options summarize core pp. 211–242. Resolve individual effect choices, duration, activation costs, temporary resources and special equipment exceptions at the table.
+The Fullbring and Quincy arts tabs show available lineage entries and prerequisites. Buy an eligible power at level 1 with 1 shared power point, then use Powers → Upgrade for later levels. Eligible aptitudes use one of the three free aptitude slots or cost 2 points from that same pool. For existing aptitude items, set Aptitude funding to a free slot, purchased, or granted according to the character build. Draft powers start at level 0. Rules that grant discounted levels still use the item’s Power point cost adjustment. Fullbringers can record a Vector Object, type and completion trial, and configure a Fullbring form. Quincy can record a Schrift concept and ritual, check Sacred Form prerequisites and configure Vollständig. Form profiles control the token and saved modifiers. The listed options summarize core pp. 211–242. Resolve individual effect choices, duration, activation costs, temporary resources and special equipment exceptions at the table.
 
 ## Arrancar releases
 

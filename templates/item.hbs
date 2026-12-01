@@ -8,6 +8,11 @@
     {{#if power}}
       <label>Power point cost adjustment <input name="system.purchaseAdjustment" type="number" value="{{system.purchaseAdjustment}}" {{#unless editable}}disabled{{/unless}}></label>
     {{/if}}
+    {{#if aptitude}}
+      <label>Aptitude funding <select name="system.aptitudeFunding" {{#unless editable}}disabled{{/unless}}>
+        {{selectOptions fundingChoices selected=system.aptitudeFunding}}
+      </select></label>
+    {{/if}}
     <label>Action <select name="system.action" {{#unless editable}}disabled{{/unless}}>{{selectOptions actions selected=system.action}}</select></label>
     <label>Reiatsu cost <input type="number" name="system.cost" min="0" value="{{system.cost}}" placeholder="Variable / —" {{#unless editable}}disabled{{/unless}}></label>
     <label>Range <input name="system.range" value="{{system.range}}" {{#unless editable}}disabled{{/unless}}></label>

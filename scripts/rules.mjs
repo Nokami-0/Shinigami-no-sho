@@ -110,17 +110,36 @@ export function attackDamage({dice, attribute, weaponDamage, bonus, critical, fi
   return {base, degree, damage: base * degree + fixed};
 }
 
+export function powerPointCost(item) {
+  if (item.type === "power") return Math.max(0, (item.system.level ?? 0) + (item.system.purchaseAdjustment ?? 0));
+  return item.type === "aptitude" && item.system.aptitudeFunding === "paid" ? 2 : 0;
+}
+
+export function purchaseIssue(budget, before, after) {
+  const old = before?.system;
+  const next = after.system;
+  if (after.type === "power" && next.level > budget.powerLimit && next.level > (old?.level ?? 0)) {
+    return `Power level limit is ${budget.powerLimit}.`;
+  }
+  if (after.type === "aptitude" && next.aptitudeFunding === "free" &&
+      old?.aptitudeFunding !== "free" && budget.freeAptitudes >= 3) {
+    return "All three free aptitude slots are occupied.";
+  }
+  const increase = powerPointCost(after) - (before ? powerPointCost(before) : 0);
+  if (increase > 0 && budget.powerSpent + increase > budget.powerTotal) return "Insufficient power points.";
+  return null;
+}
+
 // Core evolution table, pp. 17–21. The prose on p. 20 conflicts with its table.
 export function advancement(system, items) {
   const cl = system.campaignLevel;
   const powerBudget = Math.max(0, cl < 4 ? 0 : 2 * (cl - 2) + (cl >= 20 ? 4 : 0));
-  const powerSpent = [...items].reduce((total, item) => {
-    if (item.type !== "power") return total;
-    return total + Math.max(0, item.system.level + (item.system.purchaseAdjustment ?? 0));
-  }, 0);
+  const entries = [...items];
+  const powerSpent = entries.reduce((total, item) => total + powerPointCost(item), 0);
+  const freeAptitudes = entries.filter(item => item.type === "aptitude" && item.system.aptitudeFunding === "free").length;
   const sum = values => Object.values(values).reduce((total, value) => total + value, 0);
   return {
-    powerSpent,
+    powerSpent, freeAptitudes,
     powerTotal: powerBudget + (system.powerBudgetAdjustment ?? 0),
     powerLimit: Math.floor(cl / 2),
     attributeSpent: sum(system.attributes),

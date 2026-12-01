@@ -3,7 +3,7 @@ import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arr
 import {LINEAGE_SHEETS} from "./lineages.mjs";
 import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm} from "./rules.mjs";
+  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm, powerPointCost, purchaseIssue} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
@@ -186,6 +186,7 @@ class EntryData extends foundry.abstract.TypeDataModel {
       range: new StringField({initial: ""}), duration: new StringField({initial: ""}),
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       purchaseAdjustment: integer(),
+      aptitudeFunding: new StringField({initial: "", blank: true, choices: ["", "free", "paid", "granted"]}),
       quantity: integer(1, {min: 0}), equipped: new BooleanField({initial: false}),
       hollowNatural: new BooleanField({initial: false}),
       weapon: new BooleanField({initial: false}),
@@ -338,10 +339,19 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const activeTab = this.activeActorTab ?? (lineageKey === "Custom" ? "main" : "lineage");
     const progress = advancement(system, actor.items);
     progress.powerRemaining = progress.powerTotal - progress.powerSpent;
+    if (humanArts) {
+      for (const entry of humanArts.entries) {
+        entry.buyPower = entry.type === "power";
+        entry.aptitude = entry.type === "aptitude";
+        entry.canBuy = progress.powerRemaining >= (entry.aptitude ? 2 : 1) &&
+          (!entry.buyPower || progress.powerLimit >= 1);
+        entry.canUseFreeSlot = progress.freeAptitudes < 3;
+      }
+    }
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          power: type === "power", equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
+          pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === activeTab;
@@ -400,8 +410,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this.pendingLineageEntry = true;
     try {
       const {type, name, description, page, action = "", cost = null, requires = ""} = entry;
+      const aptitudeFunding = type === "aptitude" ? target.dataset.funding : "";
+      if (type === "aptitude" && !["free", "paid"].includes(aptitudeFunding)) return;
       await actor.createEmbeddedDocuments("Item", [{type, name, system: {
-        description, source: `Core pp. ${page}`, prerequisites: requires, action, cost
+        description, source: `Core pp. ${page}`, prerequisites: requires, action, cost,
+        level: type === "power" ? 1 : 0, aptitudeFunding
       }}]);
     } finally {
       this.pendingLineageEntry = false;
@@ -473,15 +486,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (item?.type !== "power") return;
-    const budget = advancement(actor.system, actor.items);
-    const {level, purchaseAdjustment} = item.system;
-    const next = level + 1;
-    if (next > budget.powerLimit) return ui.notifications.warn(`Power level limit is ${budget.powerLimit}.`);
-    const increase = Math.max(0, next + purchaseAdjustment) - Math.max(0, level + purchaseAdjustment);
-    if (budget.powerSpent + increase > budget.powerTotal) return ui.notifications.warn("Insufficient power points.");
     this.pendingUpgrade = true;
     try {
-      await item.update({"system.level": next});
+      await item.update({"system.level": item.system.level + 1});
     } finally {
       this.pendingUpgrade = false;
     }
@@ -864,10 +871,31 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ]),
       passiveStats: Object.entries(PASSIVE_STATS).map(([key, label]) =>
         ({key, label, value: this.document.system.passive[key]})),
+      aptitude: this.document.type === "aptitude",
+      fundingChoices: {"": "Unclassified", free: "Free aptitude slot", paid: "Purchased (2 power points)", granted: "Granted by another rule"},
       power: this.document.type === "power",
       kind: ITEM_TYPES[this.document.type], equipment: this.document.type === "equipment"};
   }
 }
+
+function checkOwnedPurchase(item, changes) {
+  const actor = item.parent;
+  if (!actor?.items || !["power", "aptitude"].includes(item.type)) return;
+  const keys = ["level", "purchaseAdjustment", "aptitudeFunding"];
+  const system = Object.fromEntries(keys.map(key => {
+    const path = `system.${key}`;
+    const value = changes?.[path] ?? changes?.system?.[key] ?? item.system[key];
+    return [key, key === "aptitudeFunding" ? value : Number(value ?? 0)];
+  }));
+  const issue = purchaseIssue(advancement(actor.system, actor.items), changes ? item : null, {type: item.type, system});
+  if (issue) {
+    ui.notifications.warn(issue);
+    return false;
+  }
+}
+
+Hooks.on("preCreateItem", item => checkOwnedPurchase(item));
+Hooks.on("preUpdateItem", (item, changes) => checkOwnedPurchase(item, changes));
 
 Hooks.once("init", () => {
   CONFIG.Actor.documentClass = ShinigamiActor;

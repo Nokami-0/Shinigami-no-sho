@@ -32,6 +32,7 @@
       {{#if editable}}<button type="button" data-action="rest">Full night’s rest</button>{{/if}}
     </section>
     <section>
+      <p>Power points <strong>{{progress.powerRemaining}} / {{progress.powerTotal}}</strong></p>
       <p>Initiative <strong>{{system.initiative}}</strong></p>
       <p>Dodge difficulty <strong>{{dodge}}</strong></p>
       {{#if showRelease}}<p>Release <strong>{{releaseLabel}}</strong></p>{{/if}}
@@ -153,7 +154,16 @@
                   <li><strong>{{name}}</strong> · {{#if owned}}On sheet{{else}}{{#if eligible}}Qualified{{else}}Locked{{/if}}{{/if}}
                     {{#if requires}} · {{requires}}{{/if}}
                     {{#if eligible}}{{#unless owned}}{{#if @root.editable}}
-                      <button type="button" data-action="lineageEntry" data-entry="{{id}}">Add</button>
+                      {{#if aptitude}}
+                        <button type="button" data-action="lineageEntry" data-entry="{{id}}" data-funding="free" {{#unless canUseFreeSlot}}disabled{{/unless}}>Use free slot</button>
+                        <button type="button" data-action="lineageEntry" data-entry="{{id}}" data-funding="paid" {{#unless canBuy}}disabled{{/unless}}>Buy · 2 points</button>
+                      {{else}}
+                        {{#if buyPower}}
+                          <button type="button" data-action="lineageEntry" data-entry="{{id}}" {{#unless canBuy}}disabled{{/unless}}>Buy Lv. 1 · 1 point</button>
+                        {{else}}
+                          <button type="button" data-action="lineageEntry" data-entry="{{id}}">Add</button>
+                        {{/if}}
+                      {{/if}}
                     {{/if}}{{/unless}}{{/if}}
                   </li>
                 {{/each}}
@@ -316,6 +326,7 @@
           <section class="sns-panel">
             <h2>Power points</h2>
             <p>{{@root.progress.powerRemaining}} available · {{@root.progress.powerSpent}} spent / {{@root.progress.powerTotal}} · Level cap {{@root.progress.powerLimit}}</p>
+            <p>Free aptitude slots used {{@root.progress.freeAptitudes}} / 3</p>
           </section>
         {{/if}}
         {{#each groups}}
@@ -331,7 +342,7 @@
                   {{#if @root.editable}}
                     {{#if equipment}}{{#if destroyed}}<span>Destroyed</span>{{else}}<button type="button" data-action="equip" data-id="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/if}}{{/if}}
                     {{#if canAttack}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button>{{/if}}
-                    {{#if power}}<span>Lv. {{level}}</span><button type="button" data-action="advancePower" data-id="{{id}}">Upgrade</button>{{/if}}
+                    {{#if power}}<span>Lv. {{level}} · {{pointCost}} points</span><button type="button" data-action="advancePower" data-id="{{id}}">Upgrade</button>{{/if}}
                     {{#if usable}}<button type="button" data-action="useItem" data-id="{{id}}">Use</button>{{/if}}
                     <button type="button" data-action="deleteItem" data-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                   {{/if}}
