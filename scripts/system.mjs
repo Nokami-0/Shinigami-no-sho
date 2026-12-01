@@ -1,3 +1,4 @@
+import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arrancar.mjs";
 import {LINEAGE_SHEETS} from "./lineages.mjs";
 import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
@@ -5,7 +6,7 @@ import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState,
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
-const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección"};
+const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección", segunda: "Segunda Etapa"};
 const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum Reiatsu modifier",
   initiative: "Initiative modifier", hardness: "Body Hardness"};
 const INITIATIVE_FORMULA = "1d8 + @initiative";
@@ -72,6 +73,9 @@ function resource() {
 
 function releaseSchema() {
   return new SchemaField({
+    name: new StringField({initial: "", blank: true}),
+    command: new StringField({initial: "", blank: true}),
+    effects: new StringField({initial: "", blank: true}),
     texture: new StringField({initial: "", blank: true}),
     width: integer(0, {min: 0}), height: integer(0, {min: 0}),
     attributes: fieldSet(ATTRIBUTES, 0),
@@ -117,6 +121,16 @@ class CharacterData extends foundry.abstract.TypeDataModel {
       }),
       baseHardness: integer(0, {min: 0}),
       releases: new SchemaField(Object.fromEntries(Object.keys(RELEASES).map(form => [form, releaseSchema()]))),
+      arrancarRelease: new SchemaField({
+        power: new StringField({initial: "", blank: true}),
+        type: new StringField({initial: "Body", choices: ["Body", "Kidō", "Elemental"]}),
+        hollowForm: new BooleanField({initial: false}),
+        secondStage: new BooleanField({initial: false}),
+        firstBonus: new StringField({initial: "", blank: true, choices: ["", ...Object.keys(HOLLOW_FORM_BONUSES)]}),
+        secondBonus: new StringField({initial: "", blank: true, choices: ["", ...Object.keys(HOLLOW_FORM_BONUSES)]}),
+        stageBonus: new StringField({initial: "", blank: true, choices: ["", ...Object.keys(SECOND_STAGE_BONUSES)]})
+      }),
+      segundaActive: new BooleanField({initial: false}),
       resurreccionActive: new BooleanField({initial: false}),
       shikaiActive: new BooleanField({initial: false}),
       bankaiActive: new BooleanField({initial: false}),
@@ -305,6 +319,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const lineage = LINEAGE_SHEETS[system.lineage] ?? LINEAGE_SHEETS.Custom;
     const lineageKey = Object.hasOwn(LINEAGE_SHEETS, system.lineage) ? system.lineage : "Custom";
     const activeForm = releaseForm(system);
+    const arrancar = arrancarReleases(system, actor.items);
     const forms = lineage.forms ?? [];
     const activeTab = this.activeActorTab ?? (lineageKey === "Custom" ? "main" : "lineage");
     const progress = advancement(system, actor.items);
@@ -327,15 +342,19 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
       lineage,
+      arrancar,
       lineageRules: (lineage.rules ?? []).map(([label, reference]) => ({label, reference})),
       lineageFields: lineage.fields.map((label, index) => ({
         label, path: `system.lineageNotes.${lineageKey}.field${index}`,
         value: system.lineageNotes[lineageKey][`field${index}`]
       })),
       showRelease: forms.length > 0 || activeForm !== "sealed",
-      releaseLabel: RELEASES[activeForm] ?? "Sealed",
+      releaseLabel: system.releases[activeForm]?.name || RELEASES[activeForm] || "Sealed",
       releases: forms.map(id => ({
         label: RELEASES[id],
+        canRelease: !arrancar || id === activeForm || (id === "resurreccion"
+          ? arrancar.eligible && arrancar.hollowReady && activeForm !== "segunda"
+          : arrancar.secondReady && activeForm === "resurreccion" && system.reiatsu.value >= 1),
         id, config: system.releases[id],
         modifiers: Object.entries(ATTRIBUTES).map(([key, label]) => ({
           label, path: `system.releases.${id}.attributes.${key}`,
@@ -643,6 +662,18 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const forms = LINEAGE_SHEETS[actor.system.lineage]?.forms ?? [];
     if (form !== "sealed" && !forms.includes(form)) return;
     const before = releaseForm(actor.system);
+    const arrancar = arrancarReleases(actor.system, actor.items);
+    if (before === "segunda" && form === "resurreccion") {
+      return ui.notifications.warn("Segunda Etapa lasts until the release ends.");
+    }
+    if (arrancar && before !== form && form === "resurreccion" &&
+        (!arrancar.eligible || !arrancar.hollowReady)) {
+      return ui.notifications.warn("Resurrección requires Zanpakutō 3 and two distinct bonuses if Hollow Form is learned.");
+    }
+    if (before !== form && form === "segunda" &&
+        (!arrancar?.secondReady || before !== "resurreccion" || actor.system.reiatsu.value < 1)) {
+      return ui.notifications.warn("Segunda Etapa requires active Resurrección, Zanpakutō 8, Hollow Form, a learned Second Stage with a distinct bonus, and 1 Reiatsu.");
+    }
     if (form === "bankai" && before !== "shikai" && before !== "bankai") return ui.notifications.warn("Release Shikai before Bankai.");
     this.pendingRelease = true;
     try {
@@ -653,9 +684,13 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (form !== "sealed") {
           const content = armor.length
             ? "<p>Mark Bankai active and destroy the equipped armor? Resolve release costs and prerequisites at the table.</p>"
-            : "<p>Mark this release active after resolving its costs and prerequisites.</p>";
+            : form === "segunda"
+              ? "<p>Spend 1 Reiatsu and enter Segunda Etapa for the rest of Resurrección? Resolve the Transformation action at the table.</p>"
+              : "<p>Mark this release active after resolving its costs and prerequisites.</p>";
           if (!await DialogV2.confirm({window: {title: `Release ${RELEASES[form]}`}, content, rejectClose: false})) return;
           if (releaseForm(actor.system) !== before) return;
+          if (form === "segunda" &&
+              (!arrancarReleases(actor.system, actor.items)?.secondReady || actor.system.reiatsu.value < 1)) return;
         }
         if (armor.length) await actor.updateEmbeddedDocuments("Item", armor.map(item => ({
           _id: item.id, "system.equipped": false, "system.destroyed": true
@@ -663,21 +698,24 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const changes = {
           "system.shikaiActive": form === "shikai",
           "system.bankaiActive": form === "bankai",
-          "system.resurreccionActive": form === "resurreccion"
+          "system.resurreccionActive": form === "resurreccion" || form === "segunda",
+          "system.segundaActive": form === "segunda"
         };
+        if (form === "segunda") changes["system.reiatsu.value"] = actor.system.reiatsu.value - 1;
         if (form === "bankai") changes["system.absorptionSpent"] = 0;
         await actor.update(changes);
       }
       const profile = actor.system.releases[form];
+      const inherited = form === "segunda" ? actor.system.releases.resurreccion : null;
       const tokens = actor.isToken ? [actor.token] : actor.getActiveTokens(true, true);
       const results = await Promise.allSettled(tokens.filter(Boolean).map(async token => {
         const previous = token.getFlag(ID, "releaseAppearance");
-        if (!previous && !profile?.texture && !profile?.width && !profile?.height) return;
+        if (!previous && !profile?.texture && !profile?.width && !profile?.height && !inherited?.texture && !inherited?.width && !inherited?.height) return;
         const original = previous ?? {texture: token.texture.src, width: token.width, height: token.height};
         const update = {
-          "texture.src": profile?.texture || original.texture,
-          width: profile?.width || original.width,
-          height: profile?.height || original.height
+          "texture.src": profile?.texture || inherited?.texture || original.texture,
+          width: profile?.width || inherited?.width || original.width,
+          height: profile?.height || inherited?.height || original.height
         };
         if (form === "sealed") update[`flags.${ID}.-=releaseAppearance`] = null;
         else if (!previous) update[`flags.${ID}.releaseAppearance`] = original;

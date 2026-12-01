@@ -39,6 +39,10 @@ Configure each form in the lineage tab. Enter a Foundry token image path and opt
 
 Resolve release action, Reiatsu cost, eligibility, and duration at the table. Use the release button to record the form after resolving those rules. Sealing restores the saved token art and size.
 
+## Arrancar releases
+
+On the Resurrección tab, select the actor's Zanpakutō power, or use auto-detection. The eligibility list checks power levels 3 and 8 and the learned Hollow Form prerequisite. Record purchased effects, choose the two distinct Hollow Form bonuses, then record Second Stage and choose a distinct extra bonus once eligible. Each form has a name, command, effect notes, token appearance and stat modifiers. Blank Segunda Etapa token settings inherit Resurrección settings. Activating Segunda Etapa requires active Resurrección and spends 1 Reiatsu. Apply selected bonuses through form modifiers or resolve them at the table, including any temporary resource subtraction on sealing. Release duration, the basic release cost and the Transformation action are tracked at the table. Core pp. 117–118, 121 and 134–135.
+
 ## At the table
 
 - Mark Standard, Move and Partial actions as spent as needed. Complete spends Standard and Move. Reset the tracker once per new round. Free actions, reactions, swaps and rule exceptions are adjudicated at the table.

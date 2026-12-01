@@ -42,7 +42,7 @@
       {{#if editable}}
         <button type="button" data-action="receiveAttack">Apply incoming attack</button>
         {{#each releases}}
-          <button type="button" data-action="transform" data-form="{{id}}">{{label}}</button>
+          <button type="button" data-action="transform" data-form="{{id}}" {{#unless canRelease}}disabled{{/unless}}>{{label}}</button>
         {{/each}}
         {{#if showRelease}}<button type="button" data-action="transform" data-form="sealed">Seal release</button>{{/if}}
       {{/if}}
@@ -145,6 +145,56 @@
               {{/each}}
             </div>
           </section>
+          {{#if @root.arrancar}}
+            {{#with @root.arrancar}}
+              <section class="sns-panel">
+                <h2>Release eligibility</h2>
+                <label>Zanpakutō power
+                  <select name="system.arrancarRelease.power" {{#unless @root.editable}}disabled{{/unless}}>
+                    {{selectOptions powers selected=@root.system.arrancarRelease.power}}
+                  </select>
+                </label>
+                <ul>
+                  <li>Resurrección · {{#if eligible}}Qualified{{else}}Requires Zanpakutō Lv. 3{{/if}}</li>
+                  <li>Segunda Etapa · {{#if secondEligible}}Qualified to learn{{else}}Requires Zanpakutō Lv. 8 and Hollow Form{{/if}}</li>
+                </ul>
+                <div class="sns-fields">
+                  <label>Resurrección type
+                    <select name="system.arrancarRelease.type" {{#unless @root.editable}}disabled{{/unless}}>
+                      <option value="Body" {{#if (eq @root.system.arrancarRelease.type "Body")}}selected{{/if}}>Body</option>
+                      <option value="Kidō" {{#if (eq @root.system.arrancarRelease.type "Kidō")}}selected{{/if}}>Kidō</option>
+                      <option value="Elemental" {{#if (eq @root.system.arrancarRelease.type "Elemental")}}selected{{/if}}>Elemental</option>
+                    </select>
+                  </label>
+                  <label><input type="checkbox" name="system.arrancarRelease.hollowForm" {{#if @root.system.arrancarRelease.hollowForm}}checked{{/if}}
+                    {{#unless @root.editable}}disabled{{/unless}}> Hollow Form (Lv. 2) learned</label>
+                  {{#if @root.system.arrancarRelease.hollowForm}}
+                    <label>Hollow Form bonus 1
+                      <select name="system.arrancarRelease.firstBonus" {{#unless @root.editable}}disabled{{/unless}}>
+                        {{selectOptions hollowBonuses selected=@root.system.arrancarRelease.firstBonus}}
+                      </select>
+                    </label>
+                    <label>Hollow Form bonus 2
+                      <select name="system.arrancarRelease.secondBonus" {{#unless @root.editable}}disabled{{/unless}}>
+                        {{selectOptions hollowBonuses selected=@root.system.arrancarRelease.secondBonus}}
+                      </select>
+                    </label>
+                  {{/if}}
+                  {{#if secondEligible}}
+                    <label><input type="checkbox" name="system.arrancarRelease.secondStage" {{#if @root.system.arrancarRelease.secondStage}}checked{{/if}}
+                      {{#unless @root.editable}}disabled{{/unless}}> Second Stage (Lv. 8) learned</label>
+                    <label>Additional Segunda Etapa bonus
+                      <select name="system.arrancarRelease.stageBonus" {{#unless @root.editable}}disabled{{/unless}}>
+                        {{selectOptions stageBonuses selected=@root.system.arrancarRelease.stageBonus}}
+                      </select>
+                    </label>
+                  {{/if}}
+                </div>
+                {{#unless hollowReady}}<p>Choose two distinct Hollow Form bonuses.</p>{{/unless}}
+                <p>Record the effects you purchased. Apply your chosen bonuses using form modifiers or at the table. Hollow Form adds 2 Reiatsu to the initial release cost. Segunda Etapa spends 1 Reiatsu and lasts until the release ends.</p>
+              </section>
+            {{/with}}
+          {{/if}}
           {{#if @root.hollow}}
             <section class="sns-panel">
               <h2>Hollow progression</h2>
@@ -185,6 +235,9 @@
             <details class="sns-panel sns-profile">
               <summary>{{label}} form</summary>
               <div class="sns-fields">
+                <label>Form name <input type="text" name="system.releases.{{id}}.name" value="{{config.name}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                <label>Release command <input type="text" name="system.releases.{{id}}.command" value="{{config.command}}" {{#unless @root.editable}}disabled{{/unless}}></label>
+                <label class="sns-wide">Effects and appearance <textarea name="system.releases.{{id}}.effects" rows="3" {{#unless @root.editable}}disabled{{/unless}}>{{config.effects}}</textarea></label>
                 <label class="sns-wide">Token image path <input type="text" name="system.releases.{{id}}.texture" value="{{config.texture}}" {{#unless @root.editable}}disabled{{/unless}}></label>
                 <label>Token width (0 for original) <input type="number" min="0" name="system.releases.{{id}}.width" value="{{config.width}}" {{#unless @root.editable}}disabled{{/unless}}></label>
                 <label>Token height (0 for original) <input type="number" min="0" name="system.releases.{{id}}.height" value="{{config.height}}" {{#unless @root.editable}}disabled{{/unless}}></label>

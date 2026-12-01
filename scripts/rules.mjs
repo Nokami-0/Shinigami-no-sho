@@ -59,6 +59,7 @@ export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, 
 }
 
 export function releaseForm(system) {
+  if (system.segundaActive) return "segunda";
   if (system.resurreccionActive) return "resurreccion";
   if (system.bankaiActive) return "bankai";
   return system.shikaiActive ? "shikai" : "sealed";

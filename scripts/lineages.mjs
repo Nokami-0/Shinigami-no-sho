@@ -6,7 +6,7 @@ export const LINEAGE_SHEETS = {
     rules: [["Hollow", "core.Item.2b8985d3ba3f8461"]],
     fields: ["Mask and appearance", "Feeding and evolution notes", "Signature Hollow ability"]},
   Arrancar: {color: "#6c4c31", title: "Resurrección", powers: "Arrancar powers",
-    forms: ["resurreccion"], rules: [["Arrancar", "core.Item.0e8828eebe53bc78"]],
+    forms: ["resurreccion", "segunda"], rules: [["Arrancar", "core.Item.0e8828eebe53bc78"]],
     fields: ["Mask fragment", "Original Hollow form", "Resurrección abilities"]},
   Human: {color: "#43596a", title: "Human talents", powers: "Powers",
     rules: [["Human and Fullbringer", "core.Item.2f6d2baad53efcd2"]],
