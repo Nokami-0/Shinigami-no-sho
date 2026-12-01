@@ -457,10 +457,10 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       let name, min, effect;
       if (mode === "record" && group.allowInherited) {
         const fields = await dialog("Record a permitted inherited effect",
-          '<label>Effect name <input name="name" required></label><label>Minimum effect level <input name="level" type="number" min="1" step="1" required></label>');
+          '<label>Effect name <input name="name" required></label><label>Minimum effect level <input name="level" type="number" min="1" step="1" required></label><label>Other rulebook prerequisites <select name="verified" required><option value="">Confirm eligibility</option><option value="met">Actor meets all prerequisites</option></select></label>');
         name = fields?.name?.trim();
         min = checkedInteger(fields?.level);
-        if (!name || min == null || min < 1) return;
+        if (!name || min == null || min < 1 || fields.verified !== "met") return;
       } else if (mode === "choose") {
         effect = target.closest(".sns-lineage-picker")?.querySelector("select")?.value;
         if (!effect) return;
@@ -470,27 +470,21 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const getSelection = () => {
         const current = getCatalog();
         if (!current) return null;
-        if (effect) {
-          const row = current.rows.find(entry => entry.id === effect);
-          return row?.quote && {current, quote: row.quote};
-        }
-        if (!current.allowInherited || current.extra.some(row => row.name.toLowerCase() === name.toLowerCase())) return null;
-        return {current, quote: current.quoteEffect(min)};
+        if (effect) return current.rows.find(entry => entry.id === effect)?.canLearn ? current : null;
+        const key = name.toLowerCase();
+        if (!current.allowInherited || !current.hasOpenSlot(min) ||
+            current.extra.some(row => row.name.toLowerCase() === key) ||
+            current.rows.some(row => row.name.toLowerCase() === key)) return null;
+        return current;
       };
-      const selection = getSelection();
-      if (!selection?.quote?.affordable) return ui.notifications.warn("This effect requires an open slot or more Power Points within the level cap.");
-      const {level, points} = selection.quote;
-      const upgrade = level > item.system.level ? `Raise the parent power to Lv. ${level} and learn the effect` : "Learn the effect in an open slot";
+      if (!getSelection()) return ui.notifications.warn("Check the effect's prerequisites and available slots. Use the picker for listed effects.");
       if (!await DialogV2.confirm({window: {title: "Learn effect"},
-        content: `<p>${upgrade} for ${points} Power Points?</p>`, rejectClose: false})) return;
+        content: "<p>Learn this effect in an open slot?</p>", rejectClose: false})) return;
       const updated = getSelection();
-      if (!updated?.quote?.affordable || updated.quote.level !== level || updated.quote.points !== points) {
-        return ui.notifications.warn("The power or pool changed. Choose the effect again to review its cost.");
-      }
+      if (!updated || !this.canEditActor) return ui.notifications.warn("The actor no longer qualifies for this effect.");
       const changes = effect
-        ? {"system.learnedEffects": [...updated.current.selected, effect].join(",")}
-        : {"system.inheritedEffects": JSON.stringify([...updated.current.extra, {name, min}])};
-      if (level > item.system.level) changes["system.level"] = level;
+        ? {"system.learnedEffects": [...updated.selected, effect].join(",")}
+        : {"system.inheritedEffects": JSON.stringify([...updated.extra, {name, min}])};
       await item.update(changes);
     } finally {
       this.pendingLineageEffect = false;

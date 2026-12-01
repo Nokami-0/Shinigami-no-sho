@@ -385,10 +385,10 @@
                   <label>Choose an effect
                     <select>
                       <option value="">Select effect</option>
-                      {{#each choices}}<option value="{{id}}">{{name}} · {{quote.points}} PP · Power Lv. {{quote.level}}</option>{{/each}}
+                      {{#each choices}}<option value="{{id}}">{{name}} · Lv. {{min}}</option>{{/each}}
                     </select>
                   </label>
-                  <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="choose">Review purchase</button>
+                  <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="choose">Learn effect</button>
                 </div>
               {{/if}}{{/if}}
               {{#if allowInherited}}{{#if @root.editable}}
@@ -403,9 +403,9 @@
                 {{/each}}
                 {{#each rows}}
                   <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
-                    {{#if required}} · Requires {{required}}{{/if}}
+                    {{#if required}}{{#if canLearn}} · Requires {{required}}{{/if}}{{/if}}
                     {{#if details}}<details><summary>Rules summary</summary><p>{{details}}</p></details>{{/if}}
-                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{#if quote}}Needs {{quote.points}} PP{{else}}Locked{{/if}}{{/unless}}{{/if}}
+                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{lockReason}}{{/unless}}{{/if}}
                     {{#if @root.editable}}
                       {{#if learned}}
                         <button type="button" data-action="lineageEffect" data-mode="remove" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
