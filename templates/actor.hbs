@@ -202,6 +202,17 @@
             <details class="sns-panel sns-profile">
               <summary>{{label}} effects · {{used}} / {{slots}} selected</summary>
               <p>{{inherited}}</p>
+              {{#if @root.editable}}{{#if choices}}
+                <div class="sns-lineage-picker">
+                  <label>Choose an effect
+                    <select>
+                      <option value="">Select effect</option>
+                      {{#each choices}}<option value="{{id}}">{{name}} · {{quote.points}} PP · Power Lv. {{quote.level}}</option>{{/each}}
+                    </select>
+                  </label>
+                  <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="choose">Review purchase</button>
+                </div>
+              {{/if}}{{/if}}
               {{#if allowInherited}}{{#if @root.editable}}
                 <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="record">Record inherited effect</button>
               {{/if}}{{/if}}
@@ -215,13 +226,11 @@
                 {{#each rows}}
                   <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
                     {{#if required}} · Requires {{required}}{{/if}}
-                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · Locked{{/unless}}{{/if}}
+                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{#if quote}}Needs {{quote.points}} PP{{else}}Locked{{/if}}{{/unless}}{{/if}}
                     {{#if @root.editable}}
                       {{#if learned}}
-                        <button type="button" data-action="lineageEffect" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
-                      {{else}}{{#if canLearn}}
-                        <button type="button" data-action="lineageEffect" data-power="{{../id}}" data-effect="{{id}}">Learn</button>
-                      {{/if}}{{/if}}
+                        <button type="button" data-action="lineageEffect" data-mode="remove" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
+                      {{/if}}
                     {{/if}}
                   </li>
                 {{/each}}

@@ -416,26 +416,55 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!group) return;
     this.pendingLineageEffect = true;
     try {
-      if (target.dataset.mode === "record") {
-        if (!group.allowInherited) return;
-        const fields = await dialog("Record a permitted inherited effect",
-          '<label>Effect name <input name="name" required></label><label>Minimum effect level <input name="level" type="number" min="1" step="1" required></label>');
-        const name = fields?.name?.trim();
-        const min = checkedInteger(fields?.level);
-        const current = getCatalog();
-        if (!name || min == null || min < 1 || !current?.allowInherited) return;
-        if (!current.fitsAtLevel(min)) return ui.notifications.warn("No available effect slot at that level.");
-        if (current.extra.some(row => row.name.toLowerCase() === name.toLowerCase())) return;
-        await item.update({"system.inheritedEffects": JSON.stringify([...current.extra, {name, min}])});
-      } else if (target.dataset.mode === "remove-record") {
+      const mode = target.dataset.mode;
+      if (mode === "remove-record") {
         const index = checkedInteger(target.dataset.effect);
         await item.update({"system.inheritedEffects": JSON.stringify(group.extra.filter((_, i) => i !== index))});
-      } else {
-        const row = group.rows.find(entry => entry.id === target.dataset.effect);
-        if (!row || (!row.learned && !row.canLearn)) return;
-        const selected = row.learned ? group.selected.filter(id => id !== row.id) : [...group.selected, row.id];
-        await item.update({"system.learnedEffects": selected.join(",")});
+        return;
       }
+      if (mode === "remove") {
+        const selected = group.selected.filter(id => id !== target.dataset.effect);
+        await item.update({"system.learnedEffects": selected.join(",")});
+        return;
+      }
+      let name, min, effect;
+      if (mode === "record" && group.allowInherited) {
+        const fields = await dialog("Record a permitted inherited effect",
+          '<label>Effect name <input name="name" required></label><label>Minimum effect level <input name="level" type="number" min="1" step="1" required></label>');
+        name = fields?.name?.trim();
+        min = checkedInteger(fields?.level);
+        if (!name || min == null || min < 1) return;
+      } else if (mode === "choose") {
+        effect = target.closest(".sns-lineage-picker")?.querySelector("select")?.value;
+        if (!effect) return;
+      } else {
+        return;
+      }
+      const getSelection = () => {
+        const current = getCatalog();
+        if (!current) return null;
+        if (effect) {
+          const row = current.rows.find(entry => entry.id === effect);
+          return row?.quote && {current, quote: row.quote};
+        }
+        if (!current.allowInherited || current.extra.some(row => row.name.toLowerCase() === name.toLowerCase())) return null;
+        return {current, quote: current.quoteEffect(min)};
+      };
+      const selection = getSelection();
+      if (!selection?.quote?.affordable) return ui.notifications.warn("This effect requires an open slot or more Power Points within the level cap.");
+      const {level, points} = selection.quote;
+      const upgrade = level > item.system.level ? `Raise the parent power to Lv. ${level} and learn the effect` : "Learn the effect in an open slot";
+      if (!await DialogV2.confirm({window: {title: "Learn effect"},
+        content: `<p>${upgrade} for ${points} Power Points?</p>`, rejectClose: false})) return;
+      const updated = getSelection();
+      if (!updated?.quote?.affordable || updated.quote.level !== level || updated.quote.points !== points) {
+        return ui.notifications.warn("The power or pool changed. Choose the effect again to review its cost.");
+      }
+      const changes = effect
+        ? {"system.learnedEffects": [...updated.current.selected, effect].join(",")}
+        : {"system.inheritedEffects": JSON.stringify([...updated.current.extra, {name, min}])};
+      if (level > item.system.level) changes["system.level"] = level;
+      await item.update(changes);
     } finally {
       this.pendingLineageEffect = false;
     }

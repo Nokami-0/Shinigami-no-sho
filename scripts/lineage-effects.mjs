@@ -1,3 +1,5 @@
+import {advancement, powerPointCost} from "./rules.mjs";
+
 const weaponry = [
   ["manipulate", "Manipulate", 3, 212],
   ["conditional", "Conditional Power Increase", 5, 213],
@@ -105,6 +107,7 @@ function recordedEffects(text) {
 
 export function effectCatalog(system, items) {
   if (!["Fullbringer", "Quincy"].includes(system.lineage)) return [];
+  const budget = advancement(system, items);
   const type = system.humanLineage.type;
   const powers = system.lineage === "Fullbringer"
     ? {fullbring: {label: "Soul Manifestation", entries: FULLBRING[type], inherited: FULLBRING_INHERITED[type]}}
@@ -121,25 +124,36 @@ export function effectCatalog(system, items) {
     const extra = recordedEffects(item.system.inheritedEffects);
     const slotLevels = [...entries.filter(([id]) => selected.has(id)).map(([, , min]) => min),
       ...extra.map(row => row.min)];
-    const slots = group === "schrift" ? Math.min(3, Math.floor(level / 3)) : level;
+    const slotsAt = at => group === "schrift" ? Math.min(3, Math.floor(at / 3)) : at;
+    const slots = slotsAt(level);
     const unlocked = group !== "fullbring" || (level >= 6 && system.humanLineage.completed);
     const names = new Map(entries.map(([id, title]) => [id, title]));
     const has = key => key.startsWith("@")
       ? items.some(entry => entry.type === "aptitude" && entry.name.toLowerCase() === key.slice(1).toLowerCase())
       : selected.has(key);
-    const fitsAtLevel = min => slotLevels.length < slots && min <= level &&
-      (group === "schrift" || [...slotLevels, min].sort((a,b) => a-b)
-        .every((rank, index, all) => rank <= level - all.length + index + 1));
+    const quoteEffect = min => {
+      const ranks = [...slotLevels, min].sort((a,b) => a-b);
+      for (let next = Math.max(level, min); next <= Math.max(level, budget.powerLimit); next++) {
+        if (ranks.length > slotsAt(next) ||
+            (group !== "schrift" && !ranks.every((rank, index) => rank <= next - ranks.length + index + 1))) continue;
+        const points = powerPointCost({type: "power", system: {level: next,
+          purchaseAdjustment: item.system.purchaseAdjustment}}) - powerPointCost(item);
+        return {level: next, points, affordable: points === 0 || budget.powerSpent + points <= budget.powerTotal};
+      }
+      return null;
+    };
     const rows = entries.map(([id, name, min, page, prerequisite]) => {
       const dependencies = prerequisite?.split("&") ?? [];
       const prerequisitesMet = dependencies.every(part => part.split("|").some(has));
       const required = dependencies.map(part => part.split("|").map(key => names.get(key) ?? key.replace(/^@/, "")).join(" or ")).join(" and ");
       const learned = selected.has(id);
+      const quote = !learned && prerequisitesMet ? quoteEffect(min) : null;
       return {id, name, min, page, required, learned, tiered: group !== "schrift",
-        canLearn: !learned && fitsAtLevel(min) && prerequisitesMet,
+        quote, canLearn: Boolean(quote?.affordable),
         dormant: learned && (level < min || !prerequisitesMet || (group === "fullbring" && !unlocked && (min >= 6 || id.endsWith("-6") || id.endsWith("-7") || id.endsWith("-9"))))};
     }).sort((a,b) => a.min-b.min);
     return [{id: item.id, label, rows, inherited, level, slots, used: slotLevels.length,
-      selected: [...selected], extra, allowInherited: group !== "schrift", fitsAtLevel}];
+      selected: [...selected], extra, allowInherited: group !== "schrift", quoteEffect,
+      choices: rows.filter(row => row.canLearn)}];
   });
 }
