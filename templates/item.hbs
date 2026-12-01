@@ -28,22 +28,24 @@
     {{/if}}
     <label>Quantity <input type="number" min="0" name="system.quantity" value="{{system.quantity}}" {{#unless editable}}disabled{{/unless}}></label>{{/if}}
   </div>
-  {{#if zanpakuto}}
+  {{#if weaponProfiles}}
     <section class="sns-panel">
-      <h2>Zanpakutō</h2>
+      <h2>{{weaponHeading}}</h2>
       <div class="sns-fields">
         <label>Weapon type
           <select name="system.zanpakuto.weaponType" {{#if system.zanpakuto.weaponType}}disabled{{else}}{{#unless editable}}disabled{{/unless}}{{/if}}>
             {{selectOptions weaponTypes selected=system.zanpakuto.weaponType}}
           </select>
         </label>
+        {{#if power}}
         <label>Sealed weapon damage <input type="number" name="system.weaponDamage" min="0" value="{{system.weaponDamage}}" {{#unless editable}}disabled{{/unless}}></label>
         <label>Critical threshold <input type="number" name="system.critical" min="4" max="15" value="{{system.critical}}" {{#unless editable}}disabled{{/unless}}></label>
+        {{/if}}
         <label><input type="checkbox" name="system.zanpakuto.useProfiles" {{#if system.zanpakuto.useProfiles}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> Use this item's release profiles on the actor</label>
       </div>
       {{#if system.zanpakuto.weaponType}}<p>Weapon type locked.</p>{{else}}<p>Choosing a weapon type locks it permanently.</p>{{/if}}
     </section>
-    {{#each swordForms}}
+    {{#each itemForms}}
       <details class="sns-panel">
         <summary>{{label}}</summary>
         <div class="sns-fields">

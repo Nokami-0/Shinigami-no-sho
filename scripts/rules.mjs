@@ -59,6 +59,7 @@ export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, 
 }
 
 export function releaseForm(system) {
+  if (system.customFormActive) return "custom";
   if (system.fullbringActive) return "fullbring";
   if (system.vollstandigActive) return "vollstandig";
   if (system.segundaActive) return "segunda";
@@ -72,10 +73,15 @@ export function isZanpakuto(item) {
     /^(zanpakut[oōu]+)(?:$|\s|:)/i.test(item.name));
 }
 
-export function zanpakutoProfile(items, form) {
-  if (form !== "shikai" && form !== "bankai") return null;
-  return [...items].find(item => isZanpakuto(item) && item.system.zanpakuto?.useProfiles)
-    ?.system.zanpakuto.forms[form] ?? null;
+export function supportsItemProfiles(item) {
+  return ["power", "equipment", "lineage"].includes(item?.type);
+}
+
+export function itemReleaseProfile(items, form) {
+  if (form === "sealed") return null;
+  const source = [...items].find(item => supportsItemProfiles(item) &&
+    item.system.zanpakuto?.useProfiles && !item.system.destroyed);
+  return source?.system.zanpakuto.forms?.[form] ?? null;
 }
 
 export function derive(system, passive = passiveBonuses([], false), form = system.releases?.[releaseForm(system)]) {

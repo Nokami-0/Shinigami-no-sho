@@ -5,14 +5,14 @@ import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arr
 import {LINEAGE_SHEETS} from "./lineages.mjs";
 import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
-  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm, powerPointCost, purchaseIssue, isZanpakuto, zanpakutoProfile} from "./rules.mjs";
+  applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm, powerPointCost, purchaseIssue, isZanpakuto, supportsItemProfiles, itemReleaseProfile} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
-const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección", segunda: "Segunda Etapa", fullbring: "Fullbring", vollstandig: "Vollständig"};
-const ZANPAKUTO_TYPES = {"": "Choose weapon type", light: "Light", medium: "Medium",
+const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección", segunda: "Segunda Etapa", fullbring: "Fullbring", vollstandig: "Vollständig", custom: "Custom form"};
+const WEAPON_TYPES = {"": "Choose weapon type", light: "Light", medium: "Medium",
   long: "Long", heavy: "Heavy", ranged: "Ranged"};
-const SWORD_FORMS = ["shikai", "bankai"];
+
 const FULLBRING_TYPES = ["Weaponry", "Space-Time", "Reality", "Reconstruction"];
 const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum Reiatsu modifier",
   initiative: "Initiative modifier", hardness: "Body Hardness"};
@@ -50,6 +50,11 @@ const SHEET_FIELDS = {
     proficiencies: "Proficiencies"
   }
 };
+
+function actorReleaseForms(actor) {
+  return LINEAGE_SHEETS[actor.system.lineage]?.forms ??
+    (itemReleaseProfile(actor.items, "custom") ? ["custom"] : []);
+}
 
 function textFields(fields) {
   return new SchemaField(Object.fromEntries(Object.keys(fields).map(key =>
@@ -138,6 +143,7 @@ class CharacterData extends foundry.abstract.TypeDataModel {
         awakened: new BooleanField({initial: false}),
         schrift: new StringField({initial: "", blank: true})
       }),
+      customFormActive: new BooleanField({initial: false}),
       fullbringActive: new BooleanField({initial: false}),
       vollstandigActive: new BooleanField({initial: false}),
       arrancarRelease: new SchemaField({
@@ -164,7 +170,7 @@ class CharacterData extends foundry.abstract.TypeDataModel {
   prepareDerivedData() {
     const items = this.parent?.items ?? [];
     const activeForm = releaseForm(this);
-    const profile = zanpakutoProfile(items, activeForm) ?? this.releases[activeForm];
+    const profile = itemReleaseProfile(items, activeForm) ?? this.releases[activeForm];
     const passive = passiveBonuses(items, this.bankaiActive, activeForm);
     const hollow = hollowProgress(this);
     if (hollow?.adaptationLabel && hollow.adaptation === "reflexes") {
@@ -197,9 +203,9 @@ class EntryData extends foundry.abstract.TypeDataModel {
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       purchaseAdjustment: integer(),
       zanpakuto: new SchemaField({
-        weaponType: new StringField({initial: "", blank: true, choices: Object.keys(ZANPAKUTO_TYPES)}),
+        weaponType: new StringField({initial: "", blank: true, choices: Object.keys(WEAPON_TYPES)}),
         useProfiles: new BooleanField({initial: false}),
-        forms: new SchemaField(Object.fromEntries(SWORD_FORMS.map(form => [form, releaseSchema({
+        forms: new SchemaField(Object.fromEntries(Object.keys(RELEASES).map(form => [form, releaseSchema({
           weaponDamage: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
           ...Object.fromEntries(Object.keys(COMBAT).map(key => [key, integer()]))
         })])))
@@ -358,7 +364,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const activeForm = releaseForm(system);
     const arrancar = arrancarReleases(system, actor.items);
     const humanArts = humanLineage(system, actor.items);
-    const forms = lineage.forms ?? [];
+    const forms = actorReleaseForms(actor);
     const activeTab = this.activeActorTab ?? "main";
     const progress = advancement(system, actor.items);
     progress.powerRemaining = progress.powerTotal - progress.powerSpent;
@@ -374,7 +380,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
-          pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: (type === "equipment" && item.system.weapon && item.system.equipped) || (isZanpakuto(item) && Boolean(item.system.zanpakuto?.weaponType)), usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
+          pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: (type === "equipment" && item.system.weapon && item.system.equipped) || (type === "power" && Boolean(item.system.zanpakuto?.weaponType)), usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === activeTab;
@@ -396,7 +402,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         value: system.lineageNotes[lineageKey][`field${index}`]
       })),
       showRelease: forms.length > 0 || activeForm !== "sealed",
-      releaseLabel: (zanpakutoProfile(actor.items, activeForm) ?? system.releases[activeForm])?.name || RELEASES[activeForm] || "Sealed",
+      releaseLabel: (itemReleaseProfile(actor.items, activeForm) ?? system.releases[activeForm])?.name || RELEASES[activeForm] || "Sealed",
       releases: forms.map(id => ({
         label: RELEASES[id],
         canRelease: id === activeForm || (humanArts
@@ -404,7 +410,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           : !arrancar || (id === "resurreccion"
           ? arrancar.eligible && arrancar.hollowReady && activeForm !== "segunda"
           : arrancar.secondReady && activeForm === "resurreccion" && system.reiatsu.value >= 1)),
-        id, itemManaged: Boolean(zanpakutoProfile(actor.items, id)), config: system.releases[id],
+        id, itemManaged: Boolean(itemReleaseProfile(actor.items, id)), config: system.releases[id],
         modifiers: Object.entries(ATTRIBUTES).map(([key, label]) => ({
           label, path: `system.releases.${id}.attributes.${key}`,
           value: system.releases[id].attributes[key]
@@ -686,14 +692,15 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     if (!this.canEditActor) return;
     const weapon = target.dataset.id ? actor.items.get(target.dataset.id) : null;
-    const swordType = isZanpakuto(weapon) && weapon.system.zanpakuto.weaponType;
-    if (target.dataset.id && !swordType && (!weapon || !weapon.system.weapon || !weapon.system.equipped)) return;
+    const weaponType = weapon?.system.zanpakuto?.weaponType;
+    const typedPower = weapon?.type === "power" && Boolean(weaponType);
+    if (target.dataset.id && !typedPower && (!weapon || !weapon.system.weapon || !weapon.system.equipped || weapon.system.destroyed)) return;
     const form = releaseForm(actor.system);
-    const swordForm = swordType && weapon.system.zanpakuto.useProfiles ? weapon.system.zanpakuto.forms[form] : null;
-    const defaultDamage = swordForm?.weaponDamage ?? weapon?.system.weaponDamage ?? 0;
+    const weaponForm = weapon?.system.zanpakuto?.useProfiles ? weapon.system.zanpakuto.forms[form] : null;
+    const defaultDamage = weaponForm?.weaponDamage ?? weapon?.system.weaponDamage ?? 0;
     const fields = await dialog(weapon?.name ?? "Attack damage", `
       <label>Attack type <select name="mode"><option value="melee">Melee</option>
-        <option value="ranged" ${swordType === "ranged" ? "selected" : ""}>Ranged</option><option value="kidou">Standard Kidō / elemental</option></select></label>
+        <option value="ranged" ${weaponType === "ranged" ? "selected" : ""}>Ranged</option><option value="kidou">Standard Kidō / elemental</option></select></label>
       <label>Accuracy modifier <input name="modifier" type="number" value="0"></label>
       <label>Defense difficulty (optional) <input name="difficulty" type="number"></label>
       <label>Weapon damage or power level <input name="weaponDamage" type="number" min="0" value="${defaultDamage + (weapon?.system.hollowNatural ? hollowProgress(actor.system)?.naturalDamage ?? 0 : 0)}"></label>
@@ -883,7 +890,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.canEditActor || this.pendingRelease) return;
     const actor = this.document;
     const form = target.dataset.form;
-    const forms = LINEAGE_SHEETS[actor.system.lineage]?.forms ?? [];
+    const forms = actorReleaseForms(actor);
     if (form !== "sealed" && !forms.includes(form)) return;
     const before = releaseForm(actor.system);
     const arrancar = arrancarReleases(actor.system, actor.items);
@@ -931,6 +938,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           "system.bankaiActive": form === "bankai",
           "system.resurreccionActive": form === "resurreccion" || form === "segunda",
           "system.segundaActive": form === "segunda",
+          "system.customFormActive": form === "custom",
           "system.fullbringActive": form === "fullbring",
           "system.vollstandigActive": form === "vollstandig"
         };
@@ -938,8 +946,10 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (form === "bankai") changes["system.absorptionSpent"] = 0;
         await actor.update(changes);
       }
-      const profile = zanpakutoProfile(actor.items, form) ?? actor.system.releases[form];
-      const inherited = form === "segunda" ? actor.system.releases.resurreccion : null;
+      const profile = itemReleaseProfile(actor.items, form) ?? actor.system.releases[form];
+      const inherited = form === "segunda"
+        ? itemReleaseProfile(actor.items, "resurreccion") ?? actor.system.releases.resurreccion
+        : null;
       const tokens = actor.isToken ? [actor.token] : actor.getActiveTokens(true, true);
       const results = await Promise.allSettled(tokens.filter(Boolean).map(async token => {
         const previous = token.getFlag(ID, "releaseAppearance");
@@ -1056,10 +1066,13 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ]),
       passiveStats: Object.entries(PASSIVE_STATS).map(([key, label]) =>
         ({key, label, value: this.document.system.passive[key]})),
-      zanpakuto: isZanpakuto(this.document),
-      weaponTypes: ZANPAKUTO_TYPES,
+      weaponProfiles: supportsItemProfiles(this.document),
+      weaponHeading: isZanpakuto(this.document) ? "Zanpakutō" : "Weapon and forms",
+      weaponTypes: WEAPON_TYPES,
       releaseChoices: {"": "Any form", sealed: "Sealed", ...RELEASES},
-      swordForms: SWORD_FORMS.map(id => {
+      itemForms: (this.document.parent?.system?.lineage
+        ? (LINEAGE_SHEETS[this.document.parent.system.lineage]?.forms ?? ["custom"])
+        : Object.keys(RELEASES)).map(id => {
         const config = this.document.system.zanpakuto.forms[id];
         const prefix = `system.zanpakuto.forms.${id}`;
         const modifiers = Object.entries(ATTRIBUTES).map(([key, label]) =>
@@ -1100,13 +1113,13 @@ Hooks.on("preUpdateItem", (item, changes) => {
   if (locked && (next !== undefined && next !== locked ||
       Object.hasOwn(changes, "system.zanpakuto.-=weaponType") ||
       Object.hasOwn(changes.system?.zanpakuto ?? {}, "-=weaponType"))) {
-    ui.notifications.warn("The Zanpakutō weapon type is locked.");
+    ui.notifications.warn("The weapon type is locked.");
     return false;
   }
   const useProfiles = changes["system.zanpakuto.useProfiles"] ?? changes.system?.zanpakuto?.useProfiles;
   if (useProfiles && item.parent?.items?.some(other => other.id !== item.id &&
-      isZanpakuto(other) && other.system.zanpakuto?.useProfiles)) {
-    ui.notifications.warn("Turn off release profiles on the other Zanpakutō before selecting this one.");
+      supportsItemProfiles(other) && other.system.zanpakuto?.useProfiles)) {
+    ui.notifications.warn("Turn off release profiles on the other item before selecting this one.");
     return false;
   }
   return checkOwnedPurchase(item, changes);
