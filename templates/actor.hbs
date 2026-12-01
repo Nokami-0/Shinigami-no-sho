@@ -298,6 +298,7 @@
           {{#each @root.releases}}
             <details class="sns-panel sns-profile">
               <summary>{{label}} form</summary>
+              {{#if itemManaged}}<p>Configure this release on the Zanpakutō item in Powers.</p>{{else}}
               <div class="sns-fields">
                 <label>Form name <input type="text" name="system.releases.{{id}}.name" value="{{config.name}}" {{#unless @root.editable}}disabled{{/unless}}></label>
                 <label>Release command <input type="text" name="system.releases.{{id}}.command" value="{{config.command}}" {{#unless @root.editable}}disabled{{/unless}}></label>
@@ -309,6 +310,7 @@
                   <label>{{label}} <input type="number" name="{{path}}" value="{{value}}" {{#unless @root.editable}}disabled{{/unless}}></label>
                 {{/each}}
               </div>
+            {{/if}}
             </details>
           {{/each}}
         {{/if}}

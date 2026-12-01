@@ -30,7 +30,7 @@ export const PASSIVE_STATS = {
   dodge: "Dodge", read: "Read Movement"
 };
 
-export function passiveBonuses(items, bankai) {
+export function passiveBonuses(items, bankai, form = bankai ? "bankai" : "sealed") {
   const stats = Object.fromEntries(Object.keys(PASSIVE_STATS).map(key => [key, 0]));
   let bankaiAbsorption = 0;
   const powerLevels = new Map([...items].filter(item => item.type === "power").map(item => [item.id, item.system.level]));
@@ -39,7 +39,7 @@ export function passiveBonuses(items, bankai) {
     const p = data?.passive;
     if (!p?.enabled || data.destroyed || (item.type === "equipment" && !data.equipped)) continue;
     const level = p.powerId ? powerLevels.get(p.powerId) ?? -1 : data.level;
-    if (level < p.minimumLevel || (p.requiresBankai && !bankai)) continue;
+    if (level < p.minimumLevel || (p.requiresBankai && !bankai) || (p.release && p.release !== form)) continue;
     for (const key of Object.keys(stats)) {
       if (key === "hardness") stats[key] = Math.max(stats[key], p[key]);
       else stats[key] += p[key];
@@ -67,15 +67,25 @@ export function releaseForm(system) {
   return system.shikaiActive ? "shikai" : "sealed";
 }
 
-export function derive(system, passive = passiveBonuses([], false)) {
-  const form = system.releases?.[releaseForm(system)];
+export function isZanpakuto(item) {
+  return item?.type === "power" && (Boolean(item.system.zanpakuto?.weaponType) ||
+    /^(zanpakut[oōu]+)(?:$|\s|:)/i.test(item.name));
+}
+
+export function zanpakutoProfile(items, form) {
+  if (form !== "shikai" && form !== "bankai") return null;
+  return [...items].find(item => isZanpakuto(item) && item.system.zanpakuto?.useProfiles)
+    ?.system.zanpakuto.forms[form] ?? null;
+}
+
+export function derive(system, passive = passiveBonuses([], false), form = system.releases?.[releaseForm(system)]) {
   const base = Object.fromEntries(Object.entries(system.attributes).map(([key, value]) =>
     [key, Math.max(0, value + (form?.attributes[key] ?? 0))]));
   const size = system.creatureSize ?? {};
   const attr = {...base, strength: Math.max(0, base.strength + (size.strength ?? 0)),
     vigor: Math.max(0, base.vigor + (size.vigor ?? 0))};
   const combat = Object.fromEntries(Object.entries(COMBAT).map(([key, [,attribute]]) =>
-    [key, system.combatBase[key] + base[attribute] + passive[key]]));
+    [key, system.combatBase[key] + base[attribute] + passive[key] + (form?.[key] ?? 0)]));
   const expertise = Object.fromEntries(Object.entries(EXPERTISE).map(([key, [,attribute]]) =>
     [key, Math.ceil(base[attribute] / 2) + system.expertiseRanks[key] + (key === "stealth" ? size.stealth ?? 0 : 0)]));
   return {attributes: attr, combat, expertise, initiative: attr.agility + expertise.readiness + system.initiativeBonus + passive.initiative + (form?.initiative ?? 0),

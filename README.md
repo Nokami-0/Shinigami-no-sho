@@ -35,6 +35,9 @@ For Block or Anticipate, enter the attacker's raw dice, final accuracy and criti
 
 ## Shikai and Bankai forms
 
+Open the actor's Zanpakutō power item in Powers to set its sealed weapon type and damage. Selecting a weapon type locks it. Customize both release profiles and enable **Use this item's release profiles on the actor** to apply those settings during transformation. Actors can keep using their existing lineage-tab profiles by leaving the item option off. Numeric passive modifiers can use a linked power level and apply in any form or a specific form. Rules written in the Effects and appearance field are table references.
+
+
 Configure each form in the lineage tab. Enter a Foundry token image path and optional grid width and height, then set any stat modifiers granted by the release. The header buttons activate Shikai, advance into Bankai, or seal the Zanpakutō. Each form uses its own modifier set. These buttons apply and undo token appearance on the linked tokens in the current scene, or on the specific unlinked token whose sheet is open. The token remains at its current position and retains its combatant. With multiple scenes, apply the same current form again on the relevant scene to sync its tokens.
 
 Resolve release action, Reiatsu cost, eligibility, and duration at the table. Use the release button to record the form after resolving those rules. Sealing restores the saved token art and size.
