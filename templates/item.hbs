@@ -31,6 +31,11 @@
   {{#if weaponProfiles}}
     <section class="sns-panel">
       <h2>{{weaponHeading}}</h2>
+      {{#if showEffectType}}
+        <label>Effect type <select name="system.zanpakuto.effectType" {{#unless editable}}disabled{{/unless}}>
+          {{selectOptions effectTypes selected=system.zanpakuto.effectType}}
+        </select></label>
+      {{/if}}
       <div class="sns-fields">
         <label>Weapon type
           <select name="system.zanpakuto.weaponType" {{#if system.zanpakuto.weaponType}}disabled{{else}}{{#unless editable}}disabled{{/unless}}{{/if}}>
@@ -95,6 +100,12 @@
           {{#if details}}<p>{{details}}</p>{{/if}}
         </li>
       {{/each}}</ul>
+    </section>
+  {{/if}}
+  {{#if recordedRuleDetails}}
+    <section class="sns-panel">
+      <h2>Recorded effects</h2>
+      <ul>{{#each recordedRuleDetails}}<li>{{name}} · Lv. {{min}}</li>{{/each}}</ul>
     </section>
   {{/if}}
   <label>Prerequisites <input name="system.prerequisites" value="{{system.prerequisites}}" {{#unless editable}}disabled{{/unless}}></label>

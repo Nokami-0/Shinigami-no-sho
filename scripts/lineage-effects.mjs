@@ -44,6 +44,33 @@ const FULLBRING = {
   ]
 };
 
+const BODY_EFFECTS = [
+  ["body-range", "Greater Range", 1, 118],
+  ["body-form", "Alternative Form", 1, 119],
+  ["body-armor", "Armor", 2, 120],
+  ["body-defense", "Defensive Form", 2, 120, "body-form"],
+  ["body-gestural", "Gestural Control", 2, 121, "body-range"],
+  ["body-cut", "Deep Cut", 2, 122],
+  ["body-create", "Create Weapon", 2, 122],
+  ["body-tremor", "Tremor", 2, 123],
+  ["body-energize", "Energize Zanpakutō", 3, 125],
+  ["body-extra", "Extra Limbs", 3, 126],
+  ["body-trap", "Trap", 4, 128],
+  ["body-cut-5", "Deep Cut evolution", 5, 122, "body-cut"],
+  ["body-create-5", "Create Weapon evolution", 5, 122, "body-create"],
+  ["body-form-5", "Alternative Form evolution", 5, 120, "body-form"],
+  ["body-armor-6", "Armor evolution (Bankai)", 6, 120, "body-armor"]
+];
+
+const ELEMENTAL_EFFECTS = [
+  ["element-natural", "Natural Environment", 1, 147],
+  ["element-shield", "Elemental Shield", 2, 147],
+  ["element-immerse", "Immerse", 2, 148],
+  ["element-immerse-4", "Immerse evolution", 4, 148, "element-immerse"],
+  ["element-aura", "Elemental Aura", 5, 149],
+  ["element-blind", "Blinding", 5, 149]
+];
+
 const KIDO = [
   ["kido-cannon", "Cannon", 1, 88],
   ["kido-to", "To Secure", 1, 88],
@@ -160,7 +187,7 @@ export function effectCatalog(system, items) {
   const budget = advancement(system, items);
   const type = system.humanLineage.type;
   const powers = system.lineage === "Fullbringer"
-    ? {fullbring: {label: "Soul Manifestation", entries: [...(FULLBRING[type] ?? []), ...(type === "Weaponry" ? [] : KIDO_EFFECTS)], inherited: FULLBRING_INHERITED[type]}}
+    ? {fullbring: {label: "Soul Manifestation", entries: [...(FULLBRING[type] ?? []), ...(type === "Weaponry" ? BODY_EFFECTS : KIDO_EFFECTS), ...(type === "Reconstruction" ? ELEMENTAL_EFFECTS : [])], inherited: FULLBRING_INHERITED[type]}}
     : system.lineage === "Quincy" ? catalogs : {};
   if (system.lineage !== "Quincy") powers.kido = {label: "Kidō", entries: KIDO_EFFECTS,
     inherited: "Core Kidō effects, pp. 88–103. Record eligible evolutions with their printed levels."};
@@ -169,8 +196,19 @@ export function effectCatalog(system, items) {
     schrift: /^schrift$/i, kido: /^(kidō|kido|kidou)$/i};
   return items.filter(item => item.type === "power").flatMap(item => {
     const group = Object.keys(powers).find(key => aliases[key].test(item.name.trim()));
-    if (!group) return [];
-    const {label, entries, inherited} = powers[group];
+    const zanpakuto = /^(zanpakut[oōu]+|resurrecci[oó]n)(?:$|\s|:)/i.test(item.name.trim());
+    const school = item.system.zanpakuto?.effectType;
+    const releaseEntries = school === "Body" ? BODY_EFFECTS
+      : school === "Kidō" ? KIDO_EFFECTS
+      : school === "Elemental" ? [...KIDO_EFFECTS.filter(([, name]) =>
+          !["Sleep", "Location", "Communication", "Prohibition", "Sacrifice", "Black Coffin"].includes(name)), ...ELEMENTAL_EFFECTS]
+      : [];
+    const {label, entries, inherited} = powers[group] ?? {
+      label: item.name, entries: zanpakuto ? releaseEntries : [],
+      inherited: zanpakuto && !school
+        ? "Choose the Zanpakutō effect type on its item sheet, or record an eligible effect by name and level."
+        : "Record an effect permitted by this power. Enter its printed minimum level."
+    };
     const level = item.system.level;
     const selected = new Set((item.system.learnedEffects ?? "").split(",").filter(Boolean));
     const extra = recordedEffects(item.system.inheritedEffects);

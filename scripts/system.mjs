@@ -204,6 +204,7 @@ class EntryData extends foundry.abstract.TypeDataModel {
       level: integer(0, {min: 0}), cost: new NumberField({integer: true, min: 0, nullable: true, initial: null}),
       purchaseAdjustment: integer(),
       zanpakuto: new SchemaField({
+        effectType: new StringField({initial: "", blank: true, choices: ["", "Body", "Kidō", "Elemental", "Sensory", "Poison", "Unique"]}),
         weaponType: new StringField({initial: "", blank: true, choices: Object.keys(WEAPON_TYPES)}),
         useProfiles: new BooleanField({initial: false}),
         forms: new SchemaField(Object.fromEntries(Object.keys(RELEASES).map(form => [form, releaseSchema({
@@ -1058,13 +1059,14 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   };
   static PARTS = {main: {template: `${ROOT}/templates/item.hbs`, scrollable: [".sns-scroll"]}};
   async _prepareContext(options) {
+    const catalog = this.document.type === "power" && this.document.parent?.items
+      ? effectCatalog(this.document.parent.system, this.document.parent.items).find(group => group.id === this.document.id)
+      : null;
     return {...await super._prepareContext(options), item: this.document,
       system: this.document.system, editable: this.isEditable,
       aptitudeReference: this.document.type === "aptitude" && APTITUDE_DETAILS[this.document.name],
-      learnedRuleDetails: this.document.type === "power" && this.document.parent?.items
-        ? effectCatalog(this.document.parent.system, this.document.parent.items)
-          .find(group => group.id === this.document.id)?.rows.filter(row => row.learned)
-        : [],
+      learnedRuleDetails: catalog?.rows.filter(row => row.learned) ?? [],
+      recordedRuleDetails: catalog?.extra ?? [],
       actions: Object.fromEntries(ACTIONS.map(action => [action, action || "—"])),
       powerChoices: Object.fromEntries([
         ["", "Use this item’s level"],
@@ -1076,6 +1078,8 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       weaponProfiles: supportsItemProfiles(this.document),
       weaponHeading: isZanpakuto(this.document) ? "Zanpakutō" : "Weapon and forms",
       weaponTypes: WEAPON_TYPES,
+      showEffectType: isZanpakuto(this.document) || /^resurrecci[oó]n$/i.test(this.document.name),
+      effectTypes: {"": "Choose effect type", Body: "Body", Kidō: "Kidō", Elemental: "Elemental", Sensory: "Sensory", Poison: "Poison", Unique: "Unique"},
       releaseChoices: {"": "Any form", sealed: "Sealed", ...RELEASES},
       itemForms: (this.document.parent?.system?.lineage
         ? (LINEAGE_SHEETS[this.document.parent.system.lineage]?.forms ?? ["custom"])
