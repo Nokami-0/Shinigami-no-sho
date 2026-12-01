@@ -19,7 +19,7 @@ Create a Character or NPC, set the campaign level and enter the attributes. A ne
 
 The lineage selector changes the sheet accent, lineage tab, and Powers tab label. Each lineage has its own saved notes and relevant compendium shortcuts. Hollow evolution uses the Hollow evolution tab. Shinigami configure Shikai and Bankai under Zanpakutō. Arrancar configure Resurrección in its own tab, using the same stat and scene token controls and resolving the release requirements and costs at the table. Custom actors can configure all three forms.
 
-The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main holds attributes, combat, expertise, aptitudes and conditions. Inventory, Powers and Techniques contain editable items. Use Browse entries on any item list to add from the system catalogs, or use New custom to create an original entry. Lineage in the header changes the actor’s race. The Lineage tab’s catalog adds reference items. Databook holds profile, armament and biography. Settings holds adjustments and notes.
+The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main opens to attributes, combat skills and expertise. Combat holds actions, reactions and conditions. Aptitudes tracks free slots and purchased aptitudes. Powers holds the shared pool, owned powers and learned-effect pickers. The lineage tab holds progression and release profiles. Techniques and Inventory contain editable items. Databook holds profile, armament and biography. Settings holds adjustments and notes. Use Browse entries to attach catalog items, or New custom to create an original item.
 
 ## Passive effects
 

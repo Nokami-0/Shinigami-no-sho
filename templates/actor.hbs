@@ -66,7 +66,7 @@
           <div class="sns-main-columns">
             <div>
               <section class="sns-panel">
-                <h2>Attributes and combat</h2>
+                <h2>Attributes</h2>
                 <p>Attribute points {{@root.progress.attributeSpent}} / {{@root.progress.attributeTotal}}</p>
 
                 <div class="sns-stats">
@@ -78,6 +78,9 @@
                     </div>
                   {{/each}}
                 </div>
+              </section>
+              <section class="sns-panel">
+                <h2>Combat skills</h2>
                 <div class="sns-stats">
                   {{#each @root.combat}}
                     <div class="sns-stat">
@@ -88,6 +91,24 @@
                   {{/each}}
                 </div>
               </section>
+            </div>
+            <section class="sns-panel">
+              <h2>Expertise</h2>
+              <p>Purchased expertise ranks {{@root.progress.expertiseSpent}} / {{@root.progress.expertiseTotal}}</p>
+
+              <div class="sns-stats">
+                {{#each @root.expertise}}
+                  <div class="sns-stat">
+                    <button type="button" data-action="roll" data-group="expertise" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
+                    <input type="number" min="0" name="system.expertiseRanks.{{key}}" value="{{rank}}" aria-label="{{label}} purchased ranks" title="Purchased ranks" {{#unless @root.editable}}disabled{{/unless}}>
+                    <strong title="Total accuracy">{{value}}</strong>
+                  </div>
+                {{/each}}
+              </div>
+            </section>
+          </div>
+        {{/if}}
+        {{#if (eq id "combat")}}
               <section class="sns-panel">
                 <h2>Combat actions</h2>
                 <div role="group" aria-label="Bleeding">
@@ -113,22 +134,12 @@
                   <button type="button" data-action="attack">Roll attack</button>
                 {{/if}}
               </section>
-            </div>
-            <section class="sns-panel">
-              <h2>Expertise</h2>
-              <p>Purchased expertise ranks {{@root.progress.expertiseSpent}} / {{@root.progress.expertiseTotal}}</p>
-
-              <div class="sns-stats">
-                {{#each @root.expertise}}
-                  <div class="sns-stat">
-                    <button type="button" data-action="roll" data-group="expertise" data-key="{{key}}" {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
-                    <input type="number" min="0" name="system.expertiseRanks.{{key}}" value="{{rank}}" aria-label="{{label}} purchased ranks" title="Purchased ranks" {{#unless @root.editable}}disabled{{/unless}}>
-                    <strong title="Total accuracy">{{value}}</strong>
-                  </div>
-                {{/each}}
-              </div>
-            </section>
-          </div>
+        {{/if}}
+        {{#if (eq id "aptitudes")}}
+          <section class="sns-panel">
+            <h2>Aptitude points</h2>
+            <p>Free slots used {{@root.progress.freeAptitudes}} / 3 · {{@root.progress.powerRemaining}} Power Points available</p>
+          </section>
         {{/if}}
         {{#if (eq id "lineage")}}
           <section class="sns-panel sns-lineage">
@@ -198,45 +209,6 @@
               {{/if}}
             </section>
           {{/with}}
-          {{#each @root.lineageEffects}}
-            <details class="sns-panel sns-profile">
-              <summary>{{label}} effects · {{used}} / {{slots}} selected</summary>
-              <p>{{inherited}}</p>
-              {{#if @root.editable}}{{#if choices}}
-                <div class="sns-lineage-picker">
-                  <label>Choose an effect
-                    <select>
-                      <option value="">Select effect</option>
-                      {{#each choices}}<option value="{{id}}">{{name}} · {{quote.points}} PP · Power Lv. {{quote.level}}</option>{{/each}}
-                    </select>
-                  </label>
-                  <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="choose">Review purchase</button>
-                </div>
-              {{/if}}{{/if}}
-              {{#if allowInherited}}{{#if @root.editable}}
-                <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="record">Record inherited effect</button>
-              {{/if}}{{/if}}
-              <ul>
-                {{#each extra}}
-                  <li>{{name}} · Lv. {{min}} · Recorded
-                    {{#if @root.editable}}<button type="button" data-action="lineageEffect" data-mode="remove-record"
-                      data-power="{{../id}}" data-effect="{{@index}}">Remove</button>{{/if}}
-                  </li>
-                {{/each}}
-                {{#each rows}}
-                  <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
-                    {{#if required}} · Requires {{required}}{{/if}}
-                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{#if quote}}Needs {{quote.points}} PP{{else}}Locked{{/if}}{{/unless}}{{/if}}
-                    {{#if @root.editable}}
-                      {{#if learned}}
-                        <button type="button" data-action="lineageEffect" data-mode="remove" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
-                      {{/if}}
-                    {{/if}}
-                  </li>
-                {{/each}}
-              </ul>
-            </details>
-          {{/each}}
           {{#if @root.arrancar}}
             {{#with @root.arrancar}}
               <section class="sns-panel">
@@ -362,18 +334,25 @@
 
         {{/if}}
         {{#if (eq id "powers")}}
+          {{#if @root.humanArts}}
+            <div class="sns-section-tools">
+              <button type="button" data-action="actorTab" data-tab="lineage">{{@root.lineage.title}} progression</button>
+            </div>
+          {{/if}}
+
           <section class="sns-panel">
             <h2>Power points</h2>
             <p>{{@root.progress.powerRemaining}} available · {{@root.progress.powerSpent}} spent / {{@root.progress.powerTotal}} · Level cap {{@root.progress.powerLimit}}</p>
-            <p>Free aptitude slots used {{@root.progress.freeAptitudes}} / 3</p>
           </section>
         {{/if}}
         {{#each groups}}
           <section class="sns-panel">
             <h2>{{label}}</h2>
             {{#if @root.editable}}
-              <button type="button" data-action="browseItems" data-type="{{type}}">Browse {{label}} entries</button>
-              <button type="button" data-action="addItem" data-type="{{type}}">New custom {{label}}</button>
+              <div class="sns-section-tools">
+                <button type="button" data-action="browseItems" data-type="{{type}}">Browse {{label}} entries</button>
+                <button type="button" data-action="addItem" data-type="{{type}}">New custom {{label}}</button>
+              </div>
             {{/if}}
             <ul class="sns-items">
               {{#each items}}
@@ -394,6 +373,47 @@
           </section>
         {{/each}}
 
+        {{#if (eq id "powers")}}
+          {{#each @root.lineageEffects}}
+            <details class="sns-panel sns-profile">
+              <summary>{{label}} effects · {{used}} / {{slots}} selected</summary>
+              <p>{{inherited}}</p>
+              {{#if @root.editable}}{{#if choices}}
+                <div class="sns-lineage-picker">
+                  <label>Choose an effect
+                    <select>
+                      <option value="">Select effect</option>
+                      {{#each choices}}<option value="{{id}}">{{name}} · {{quote.points}} PP · Power Lv. {{quote.level}}</option>{{/each}}
+                    </select>
+                  </label>
+                  <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="choose">Review purchase</button>
+                </div>
+              {{/if}}{{/if}}
+              {{#if allowInherited}}{{#if @root.editable}}
+                <button type="button" data-action="lineageEffect" data-power="{{id}}" data-mode="record">Record inherited effect</button>
+              {{/if}}{{/if}}
+              <ul>
+                {{#each extra}}
+                  <li>{{name}} · Lv. {{min}} · Recorded
+                    {{#if @root.editable}}<button type="button" data-action="lineageEffect" data-mode="remove-record"
+                      data-power="{{../id}}" data-effect="{{@index}}">Remove</button>{{/if}}
+                  </li>
+                {{/each}}
+                {{#each rows}}
+                  <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
+                    {{#if required}} · Requires {{required}}{{/if}}
+                    {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{#if quote}}Needs {{quote.points}} PP{{else}}Locked{{/if}}{{/unless}}{{/if}}
+                    {{#if @root.editable}}
+                      {{#if learned}}
+                        <button type="button" data-action="lineageEffect" data-mode="remove" data-power="{{../id}}" data-effect="{{id}}">Remove</button>
+                      {{/if}}
+                    {{/if}}
+                  </li>
+                {{/each}}
+              </ul>
+            </details>
+          {{/each}}
+        {{/if}}
         {{#if (eq id "settings")}}
           <section class="sns-panel">
             <h2>Adjustments and notes</h2>

@@ -262,3 +262,17 @@
   .shinigami-no-sho .sns-hero { grid-template-columns: 61px minmax(0,1fr); gap: 10px; padding: 10px; }
   .shinigami-no-sho .sns-portrait { width: 61px; height: 61px; }
 }
+
+.shinigami-no-sho .sns-section-tools,
+.shinigami-no-sho [data-sheet-panel="combat"] [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.shinigami-no-sho [data-action="roundAction"][aria-pressed="true"] {
+  background: var(--sns-accent);
+  color: #fff;
+}

@@ -14,12 +14,13 @@ const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum
   initiative: "Initiative modifier", hardness: "Body Hardness"};
 const INITIATIVE_FORMULA = "1d8 + @initiative";
 const ACTOR_TABS = {
-  main: "Main", lineage: "Lineage", inventory: "Inventory", powers: "Powers",
-  techniques: "Techniques", databook: "Databook", settings: "Settings"
+  main: "Main", combat: "Combat", aptitudes: "Aptitudes", powers: "Powers",
+  techniques: "Techniques", lineage: "Lineage", inventory: "Inventory",
+  databook: "Databook", settings: "Settings"
 };
 const ITEM_TAB = {
   equipment: "inventory", power: "powers", technique: "techniques",
-  aptitude: "main", condition: "main", lineage: "lineage"
+  aptitude: "aptitudes", condition: "combat", lineage: "lineage"
 };
 const ROUND_ACTIONS = {standard: "Standard", move: "Move", partial: "Partial"};
 const {NumberField, StringField, SchemaField, BooleanField} = foundry.data.fields;
@@ -341,7 +342,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const arrancar = arrancarReleases(system, actor.items);
     const humanArts = humanLineage(system, actor.items);
     const forms = lineage.forms ?? [];
-    const activeTab = this.activeActorTab ?? (lineageKey === "Custom" ? "main" : "lineage");
+    const activeTab = this.activeActorTab ?? "main";
     const progress = advancement(system, actor.items);
     progress.powerRemaining = progress.powerTotal - progress.powerSpent;
     if (humanArts) {
@@ -515,7 +516,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!Object.hasOwn(ACTOR_TABS, tab)) return;
     this.activeActorTab = tab;
     const shell = target.closest(".sns-actor-shell");
-    for (const button of shell.querySelectorAll("[data-action=actorTab]")) {
+    for (const button of shell.querySelectorAll(".sns-navigation [data-action=actorTab]")) {
       if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
