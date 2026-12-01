@@ -1,4 +1,5 @@
-import {releaseForm} from "./rules.mjs";
+import {LINEAGE_SHEETS} from "./lineages.mjs";
+import {itemReleaseProfile, releaseForm} from "./rules.mjs";
 import {EFFECT_DETAILS} from "./rule-details.mjs";
 
 const weaponry = [
@@ -198,24 +199,50 @@ const PASSIVE_RELEASE_EFFECTS = new Set([
   "element-natural", "element-shield"
 ]);
 
-export function releaseEffectState(row, configuration, form) {
-  const bankaiOnly = row.id === "body-armor-6" || (row.id.startsWith("kido-") && row.min >= 8);
-  const scope = bankaiOnly ? "bankai" : ["shikai", "bankai", "both"].includes(configuration?.scope)
-    ? configuration.scope : "shikai";
+const FORM_NAMES = {
+  sealed: "While sealed", shikai: "Shikai", bankai: "Bankai",
+  resurreccion: "Resurrección", segunda: "Segunda Etapa", fullbring: "Fullbring",
+  vollstandig: "Vollständig", custom: "Custom form"
+};
+
+function powerEffectScopes(system, items, group, zanpakuto) {
+  let forms = LINEAGE_SHEETS[system.lineage]?.forms ??
+    (itemReleaseProfile(items, "custom") ? ["custom"] : []);
+  let defaultScope = "always";
+  if (zanpakuto && ["Shinigami", "Custom"].includes(system.lineage)) {
+    forms = ["shikai", "bankai"];
+    defaultScope = "shikai";
+  } else if (zanpakuto && system.lineage === "Arrancar") {
+    defaultScope = "resurreccion";
+  } else if (group === "fullbring") {
+    defaultScope = "fullbring";
+  }
+  const choices = forms.map(id => [id, FORM_NAMES[id]]);
+  if (forms.length > 1) choices.push(["both", forms.map(id => FORM_NAMES[id]).join(" and ")]);
+  if (defaultScope === "always") choices.unshift(["always", "Any form"], ["sealed", "While sealed"]);
+  return {forms, defaultScope, choices};
+}
+
+export function releaseEffectState(row, configuration, form, options) {
+  const bankaiOnly = options.defaultScope === "shikai" &&
+    (row.id === "body-armor-6" || (row.id.startsWith("kido-") && row.min >= 8));
+  const choices = bankaiOnly ? [["bankai", "Bankai"]] : options.choices;
+  const scope = bankaiOnly ? "bankai" : choices.some(([id]) => id === configuration?.scope)
+    ? configuration.scope : options.defaultScope;
   return {
-    bankaiOnly, scope,
+    scope, choices, scopeLabel: choices.find(([id]) => id === scope)?.[1],
     displayName: typeof configuration?.name === "string" && configuration.name.trim() ? configuration.name.trim() : row.name,
     passive: PASSIVE_RELEASE_EFFECTS.has(row.id) || Boolean(configuration?.passive),
-    active: !row.dormant && (scope === form || (scope === "both" && ["shikai", "bankai"].includes(form)))
+    active: !row.dormant && (scope === "always" || scope === form || (scope === "both" && options.forms.includes(form)))
   };
 }
 
 export function learnedReleaseArmor(system, items, form) {
-  if (!["shikai", "bankai"].includes(form)) return {hardness: 0, absorption: 0};
+  if (!["shikai", "bankai", "resurreccion", "segunda", "fullbring"].includes(form)) return {hardness: 0, absorption: 0};
   let hardness = 0;
   let absorption = 0;
   for (const group of effectCatalog(system, items, form)) {
-    if (group.rows.some(row => row.id === "body-armor-6" && row.learned && row.release?.active)) {
+    if (form === "bankai" && group.rows.some(row => row.id === "body-armor-6" && row.learned && row.release?.active)) {
       hardness = 1;
       absorption = Math.max(absorption, 2 * group.level);
     } else if (group.rows.some(row => row.id === "body-armor" && row.learned && row.release?.active)) {
@@ -239,8 +266,7 @@ export function effectCatalog(system, items, activeForm = releaseForm(system)) {
     const group = Object.keys(powers).find(key => aliases[key].test(item.name.trim()));
     const zanpakuto = /^(zanpakut[oōu]+|resurrecci[oó]n)(?:$|\s|:)/i.test(item.name.trim());
     const school = item.system.zanpakuto?.effectType;
-    const formScoped = /^(zanpakut[oōu]+)(?:$|\s|:)/i.test(item.name.trim()) &&
-      ["Shinigami", "Custom"].includes(system.lineage);
+    const scopes = powerEffectScopes(system, items, group, zanpakuto);
     const configuration = assignments(item.system.effectReleases);
     const releaseEntries = school === "Body" ? BODY_EFFECTS
       : school === "Kidō" ? KIDO_EFFECTS
@@ -282,17 +308,16 @@ export function effectCatalog(system, items, activeForm = releaseForm(system)) {
       const row = {id, name, min, page, details: EFFECT_DETAILS[id], required, learned, tiered: group !== "schrift",
         lockReason, canLearn: !learned && !lockReason,
         dormant: learned && (level < min || !prerequisitesMet || (group === "fullbring" && !unlocked && (min >= 6 || id.endsWith("-6") || id.endsWith("-7") || id.endsWith("-9"))))};
-      if (formScoped && learned) row.release = releaseEffectState(row,
-        Object.hasOwn(configuration, id) ? configuration[id] : null, activeForm);
+      if (learned) row.release = releaseEffectState(row,
+        Object.hasOwn(configuration, id) ? configuration[id] : null, activeForm, scopes);
       return row;
     }).sort((a,b) => a.min-b.min);
     const recorded = extra.map((row, index) => {
-      if (!formScoped) return row;
       const effect = {...row, id: `recorded-${index}`, dormant: row.min > level};
-      return {...effect, release: releaseEffectState(effect, row.release, activeForm)};
+      return {...effect, release: releaseEffectState(effect, row.release, activeForm, scopes)};
     });
     return [{id: item.id, label, rows, recorded, inherited, level, slots, used: slotLevels.length,
-      selected: [...selected], extra, configuration, formScoped, allowInherited: group !== "schrift", hasOpenSlot,
+      selected: [...selected], extra, configuration, allowInherited: group !== "schrift", hasOpenSlot,
       choices: rows.filter(row => row.canLearn)}];
   });
 }

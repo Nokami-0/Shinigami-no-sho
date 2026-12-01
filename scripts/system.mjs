@@ -52,6 +52,13 @@ const SHEET_FIELDS = {
   }
 };
 
+function usesReleaseEffectPicker(item, system) {
+  if (item.type !== "power") return false;
+  if (system.lineage === "Fullbringer" && /^(soul manifestation|manifestation of the soul|fullbring)$/i.test(item.name.trim())) return true;
+  if (system.lineage === "Arrancar" && /^resurrecci[oó]n(?:$|\s|:)/i.test(item.name.trim())) return true;
+  return isZanpakuto(item) && ["Shinigami", "Custom", "Arrancar"].includes(system.lineage);
+}
+
 function actorReleaseForms(actor) {
   return LINEAGE_SHEETS[actor.system.lineage]?.forms ??
     (itemReleaseProfile(actor.items, "custom") ? ["custom"] : []);
@@ -386,7 +393,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       type, label, items: actor.items.filter(item => item.type === type).sort((a,b) => a.name.localeCompare(b.name))
         .map(item => ({id: item.id, name: item.name, img: item.img, ...item.system.toObject(),
           pointCost: powerPointCost(item), power: type === "power", equipment: type === "equipment", canAttack: (type === "equipment" && item.system.weapon && item.system.equipped) || (type === "power" && Boolean(item.system.zanpakuto?.weaponType)), usable: ["power","technique"].includes(type) && !item.system.passive?.enabled &&
-            !(isZanpakuto(item) && ["Shinigami", "Custom"].includes(system.lineage))}))
+            !usesReleaseEffectPicker(item, system)}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
       const active = id === activeTab;
@@ -446,7 +453,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const index = key?.startsWith("recorded-") ? checkedInteger(key.slice(9)) : null;
     const selection = () => {
       const group = effectCatalog(actor.system, actor.items).find(candidate => candidate.id === item.id);
-      if (!group?.formScoped) return null;
+      if (!group) return null;
       const row = index == null ? group.rows.find(candidate => candidate.id === key && candidate.learned)
         : group.recorded[index];
       return row?.release ? {group, row} : null;
@@ -457,8 +464,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     try {
       const {row} = initial;
       if (target.dataset.mode === "assign") {
-        const scopes = row.release.bankaiOnly ? [["bankai", "Bankai"]] :
-          [["shikai", "Shikai"], ["bankai", "Bankai"], ["both", "Shikai and Bankai"]];
+        const scopes = row.release.choices;
         const options = scopes.map(([id, label]) =>
           `<option value="${id}" ${row.release.scope === id ? "selected" : ""}>${label}</option>`).join("");
         const fields = await dialog("Assign release effect",
@@ -468,7 +474,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           <option value="passive" ${row.release.passive ? "selected" : ""}>Passive</option></select></label>`);
         const current = selection();
         if (!fields || !current || current.row.name !== row.name || !this.canEditActor ||
-            !scopes.some(([id]) => id === fields.scope)) return;
+            !current.row.release.choices.some(([id]) => id === fields.scope)) return;
         const previousName = current.row.release.displayName !== current.row.name ? current.row.release.displayName : "";
         const config = {scope: fields.scope, name: fields.name?.trim() || previousName,
           passive: fields.kind === "passive"};
@@ -479,7 +485,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           await item.update({"system.inheritedEffects": JSON.stringify(entries)});
         }
       } else if (target.dataset.mode === "use") {
-        if (!row.release.active || row.release.passive) return ui.notifications.warn("This effect requires its assigned release.");
+        if (!row.release.active || row.release.passive) return ui.notifications.warn("This effect is unavailable in the current form.");
         const costFields = await dialog(row.release.displayName,
           `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1" value="${row.min}" required></label>`);
         const cost = checkedInteger(costFields?.cost);
@@ -936,7 +942,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     const item = actor.items.get(target.dataset.id);
     if (!item || item.system.passive?.enabled || !["power","technique"].includes(item.type)) return;
-    if (isZanpakuto(item) && ["Shinigami", "Custom"].includes(actor.system.lineage)) {
+    if (usesReleaseEffectPicker(item, actor.system)) {
       return ui.notifications.warn("Choose the learned effect from this power’s Effects list.");
     }
     const fields = await dialog(item.name, `<label>Reiatsu cost <input name="cost" type="number" min="0" step="1"

@@ -398,7 +398,7 @@
                 {{#each recorded}}
                   <li>{{name}} · Lv. {{min}} · Recorded
                     {{#if release}}
-                      · {{release.displayName}} · {{#if (eq release.scope "both")}}Shikai and Bankai{{else}}{{#if (eq release.scope "bankai")}}Bankai{{else}}Shikai{{/if}}{{/if}}
+                      · {{release.displayName}} · {{release.scopeLabel}}
                       {{#if release.active}} · Active{{else}} · Inactive{{/if}}
                       {{#if @root.editable}}
                         <button type="button" data-action="formEffect" data-mode="assign" data-power="{{../id}}" data-effect="{{id}}">Assign form</button>
@@ -416,7 +416,7 @@
                     {{#if required}}{{#if canLearn}} · Requires {{required}}{{/if}}{{/if}}
                     {{#if details}}<details><summary>Rules summary</summary><p>{{details}}</p></details>{{/if}}
                     {{#if release}}
-                      · {{release.displayName}} · {{#if (eq release.scope "both")}}Shikai and Bankai{{else}}{{#if (eq release.scope "bankai")}}Bankai{{else}}Shikai{{/if}}{{/if}}
+                      · {{release.displayName}} · {{release.scopeLabel}}
                       {{#if release.active}} · Active{{else}} · Inactive{{/if}}
                       {{#if @root.editable}}
                         <button type="button" data-action="formEffect" data-mode="assign" data-power="{{../id}}" data-effect="{{id}}">Assign form</button>
