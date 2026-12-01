@@ -59,7 +59,9 @@ export function incomingDamage({base, degree, fixed, hardness, ignoredHardness, 
 }
 
 export function releaseForm(system) {
-  return system.bankaiActive ? "bankai" : system.shikaiActive ? "shikai" : "sealed";
+  if (system.resurreccionActive) return "resurreccion";
+  if (system.bankaiActive) return "bankai";
+  return system.shikaiActive ? "shikai" : "sealed";
 }
 
 export function derive(system, passive = passiveBonuses([], false)) {

@@ -1,8 +1,8 @@
-<div class="sns-actor-shell sns-scroll">
+<div class="sns-actor-shell sns-scroll" style="--sns-lineage-color: {{lineage.color}}">
   <header class="sns-hero">
     <img class="sns-portrait" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
     <div>
-      <p class="sns-title">Shinigami no Sho</p>
+      <p class="sns-title">{{system.lineage}} · {{lineage.title}}</p>
       <input name="name" type="text" value="{{actor.name}}" aria-label="Character name" {{#unless editable}}disabled{{/unless}}>
       <div class="sns-identity">
         <label>Campaign level <input type="number" min="1" name="system.campaignLevel" value="{{system.campaignLevel}}" {{#unless editable}}disabled{{/unless}}></label>
@@ -34,16 +34,17 @@
     <section>
       <p>Initiative <strong>{{system.initiative}}</strong></p>
       <p>Dodge difficulty <strong>{{dodge}}</strong></p>
-      <p>Release <strong>{{releaseLabel}}</strong></p>
+      {{#if showRelease}}<p>Release <strong>{{releaseLabel}}</strong></p>{{/if}}
       <p>Melee reach <strong>{{system.creatureSize.reach}} m</strong></p>
       {{#if system.creatureSize.movement}}<p>Size movement modifier <strong>{{system.creatureSize.movement}} m</strong></p>{{/if}}
       <p>Body Hardness <strong>{{system.bodyHardness}}</strong></p>
       {{#if system.absorptionMax}}<p>Bankai armor <strong>{{system.absorption}} / {{system.absorptionMax}}</strong></p>{{/if}}
       {{#if editable}}
         <button type="button" data-action="receiveAttack">Apply incoming attack</button>
-        <button type="button" data-action="transform" data-form="shikai">Shikai</button>
-        <button type="button" data-action="transform" data-form="bankai">Bankai</button>
-        <button type="button" data-action="transform" data-form="sealed">Seal Zanpakutō</button>
+        {{#each releases}}
+          <button type="button" data-action="transform" data-form="{{id}}">{{label}}</button>
+        {{/each}}
+        {{#if showRelease}}<button type="button" data-action="transform" data-form="sealed">Seal release</button>{{/if}}
       {{/if}}
     </section>
   </div>
@@ -128,7 +129,22 @@
             </section>
           </div>
         {{/if}}
-        {{#if (eq id "databook")}}
+        {{#if (eq id "lineage")}}
+          <section class="sns-panel sns-lineage">
+            <h2>{{@root.lineage.title}}</h2>
+            {{#if @root.lineageRules}}
+              <div class="sns-lineage-rules" aria-label="Compendium references">
+                {{#each @root.lineageRules}}
+                  <button type="button" data-action="lineageRule" data-reference="{{reference}}">{{label}}</button>
+                {{/each}}
+              </div>
+            {{/if}}
+            <div class="sns-fields">
+              {{#each @root.lineageFields}}
+                <label>{{label}} <textarea name="{{path}}" rows="2" {{#unless @root.editable}}disabled{{/unless}}>{{value}}</textarea></label>
+              {{/each}}
+            </div>
+          </section>
           {{#if @root.hollow}}
             <section class="sns-panel">
               <h2>Hollow progression</h2>
@@ -178,6 +194,8 @@
               </div>
             </details>
           {{/each}}
+        {{/if}}
+        {{#if (eq id "databook")}}
           {{#each @root.sheetSections}}
             <section class="sns-panel sns-profile">
               <h2>{{label}}</h2>

@@ -1,20 +1,21 @@
+import {LINEAGE_SHEETS} from "./lineages.mjs";
 import {HOLLOW_STAGES, HOLLOW_ADAPTATIONS, HOLLOW_MASTERIES, HOLLOW_SIZES, hollowProgress} from "./hollow.mjs";
 import {ATTRIBUTES, COMBAT, EXPERTISE, LINEAGES, ACTIONS, derive, vitalityState, checkResult,
   applyLethalDamage, attackDamage, PASSIVE_STATS, passiveBonuses, incomingDamage, advancement, opposedDefense, releaseForm} from "./rules.mjs";
 
 const ID = "shinigami-no-sho";
 const ROOT = `systems/${ID}`;
-const RELEASES = {shikai: "Shikai", bankai: "Bankai"};
+const RELEASES = {shikai: "Shikai", bankai: "Bankai", resurreccion: "Resurrección"};
 const RELEASE_FIELDS = {vitality: "Maximum Vitality modifier", reiatsu: "Maximum Reiatsu modifier",
   initiative: "Initiative modifier", hardness: "Body Hardness"};
 const INITIATIVE_FORMULA = "1d8 + @initiative";
 const ACTOR_TABS = {
-  main: "Main", inventory: "Inventory", powers: "Powers",
+  main: "Main", lineage: "Lineage", inventory: "Inventory", powers: "Powers",
   techniques: "Techniques", databook: "Databook", settings: "Settings"
 };
 const ITEM_TAB = {
   equipment: "inventory", power: "powers", technique: "techniques",
-  aptitude: "main", condition: "main", lineage: "databook"
+  aptitude: "main", condition: "main", lineage: "lineage"
 };
 const ROUND_ACTIONS = {standard: "Standard", move: "Move", partial: "Partial"};
 const {NumberField, StringField, SchemaField, BooleanField} = foundry.data.fields;
@@ -84,6 +85,8 @@ class CharacterData extends foundry.abstract.TypeDataModel {
     return {
       campaignLevel: integer(4, {min: 1}),
       lineage: new StringField({initial: "Custom", choices: LINEAGES}),
+      lineageNotes: new SchemaField(Object.fromEntries(Object.entries(LINEAGE_SHEETS).map(([lineage, sheet]) =>
+        [lineage, textFields(Object.fromEntries(sheet.fields.map((label, index) => [`field${index}`, label])))]))),
       notes: new StringField({initial: ""}),
       profile: textFields(SHEET_FIELDS.profile),
       armament: textFields(SHEET_FIELDS.armament),
@@ -113,7 +116,8 @@ class CharacterData extends foundry.abstract.TypeDataModel {
         movement: integer(), reach: integer(1, {min: 0})
       }),
       baseHardness: integer(0, {min: 0}),
-      releases: new SchemaField({shikai: releaseSchema(), bankai: releaseSchema()}),
+      releases: new SchemaField(Object.fromEntries(Object.keys(RELEASES).map(form => [form, releaseSchema()]))),
+      resurreccionActive: new BooleanField({initial: false}),
       shikaiActive: new BooleanField({initial: false}),
       bankaiActive: new BooleanField({initial: false}),
       absorptionSpent: integer(0, {min: 0}),
@@ -259,6 +263,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       defend: ShinigamiActorSheet.defend,
       advancePower: ShinigamiActorSheet.advancePower,
       hollow: ShinigamiActorSheet.hollow,
+      lineageRule: ShinigamiActorSheet.lineageRule,
       attack: ShinigamiActorSheet.attack,
       roundAction: ShinigamiActorSheet.roundAction,
       editItem: ShinigamiActorSheet.editItem,
@@ -278,7 +283,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static PARTS = {main: {template: `${ROOT}/templates/actor.hbs`, scrollable: [".sns-scroll"]}};
 
-  activeActorTab = "main";
+  activeActorTab = null;
 
   get canEditActor() {
     return this.isEditable && (!this.document.system.hollow?.mindless || Boolean(globalThis.game?.user?.isGM));
@@ -297,6 +302,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const context = await super._prepareContext(options);
     const actor = this.document;
     const system = actor.system;
+    const lineage = LINEAGE_SHEETS[system.lineage] ?? LINEAGE_SHEETS.Custom;
+    const lineageKey = Object.hasOwn(LINEAGE_SHEETS, system.lineage) ? system.lineage : "Custom";
+    const activeForm = releaseForm(system);
+    const forms = lineage.forms ?? [];
+    const activeTab = this.activeActorTab ?? (lineageKey === "Custom" ? "main" : "lineage");
     const progress = advancement(system, actor.items);
     progress.powerRemaining = progress.powerTotal - progress.powerSpent;
     const groups = Object.entries(ITEM_TYPES).map(([type, label]) => ({
@@ -305,8 +315,9 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           power: type === "power", equipment: type === "equipment", canAttack: type === "equipment" && item.system.weapon && item.system.equipped, usable: ["power","technique"].includes(type) && !item.system.passive?.enabled}))
     }));
     const tabs = Object.entries(ACTOR_TABS).map(([id, label]) => {
-      const active = id === this.activeActorTab;
-      return {id, label, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
+      const active = id === activeTab;
+      const title = id === "lineage" ? lineage.title : id === "powers" ? lineage.powers : label;
+      return {id, label: title, active, groups: groups.filter(group => ITEM_TAB[group.type] === id)};
     });
     return {...context, actor, system, editable: this.canEditActor, tabs, progress,
       hollow: hollowProgress(system),
@@ -315,9 +326,17 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       state: vitalityState(system.vitality.value),
       dying: system.vitality.value >= -20 && system.vitality.value <= -11,
       dodge: 9 + system.combat.dodge,
-      releaseLabel: RELEASES[releaseForm(system)] ?? "Sealed",
-      releases: Object.entries(RELEASES).map(([id, label]) => ({
-        id, label, config: system.releases[id],
+      lineage,
+      lineageRules: (lineage.rules ?? []).map(([label, reference]) => ({label, reference})),
+      lineageFields: lineage.fields.map((label, index) => ({
+        label, path: `system.lineageNotes.${lineageKey}.field${index}`,
+        value: system.lineageNotes[lineageKey][`field${index}`]
+      })),
+      showRelease: forms.length > 0 || activeForm !== "sealed",
+      releaseLabel: RELEASES[activeForm] ?? "Sealed",
+      releases: forms.map(id => ({
+        label: RELEASES[id],
+        id, config: system.releases[id],
         modifiers: Object.entries(ATTRIBUTES).map(([key, label]) => ({
           label, path: `system.releases.${id}.attributes.${key}`,
           value: system.releases[id].attributes[key]
@@ -336,6 +355,12 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       combat: Object.entries(COMBAT).map(([key,[label]]) => ({key,label,base:system.combatBase[key],value:system.combat[key]})),
       expertise: Object.entries(EXPERTISE).map(([key,[label]]) => ({key,label,rank:system.expertiseRanks[key],value:system.expertise[key]}))
     };
+  }
+
+  static async lineageRule(_event, target) {
+    const item = await fromUuid(`Compendium.${ID}.${target.dataset.reference}`);
+    if (!item?.sheet) return ui.notifications.warn("This compendium entry is unavailable.");
+    await item.sheet.render({force: true});
   }
 
   static async importEditableActor() {
@@ -615,9 +640,10 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.canEditActor || this.pendingRelease) return;
     const actor = this.document;
     const form = target.dataset.form;
-    if (form !== "sealed" && !Object.hasOwn(RELEASES, form)) return;
+    const forms = LINEAGE_SHEETS[actor.system.lineage]?.forms ?? [];
+    if (form !== "sealed" && !forms.includes(form)) return;
     const before = releaseForm(actor.system);
-    if (form === "bankai" && before === "sealed") return ui.notifications.warn("Release Shikai before Bankai.");
+    if (form === "bankai" && before !== "shikai" && before !== "bankai") return ui.notifications.warn("Release Shikai before Bankai.");
     this.pendingRelease = true;
     try {
       if (before !== form) {
@@ -634,7 +660,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (armor.length) await actor.updateEmbeddedDocuments("Item", armor.map(item => ({
           _id: item.id, "system.equipped": false, "system.destroyed": true
         })));
-        const changes = {"system.shikaiActive": form === "shikai", "system.bankaiActive": form === "bankai"};
+        const changes = {
+          "system.shikaiActive": form === "shikai",
+          "system.bankaiActive": form === "bankai",
+          "system.resurreccionActive": form === "resurreccion"
+        };
         if (form === "bankai") changes["system.absorptionSpent"] = 0;
         await actor.update(changes);
       }

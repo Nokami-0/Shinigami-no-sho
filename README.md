@@ -17,7 +17,9 @@ Create a Character or NPC, set the campaign level and enter the attributes. A ne
 
 ## Actor sheet tabs
 
-The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main holds attributes, combat, expertise, aptitudes and conditions. Inventory holds equipment, Powers and Techniques have separate lists, Databook holds profile, armament, biography and lineage, and Settings holds adjustments and notes.
+The lineage selector changes the sheet accent, lineage tab, and Powers tab label. Each lineage has its own saved notes and relevant compendium shortcuts. Hollow evolution uses the Hollow evolution tab. Shinigami configure Shikai and Bankai under Zanpakutō. Arrancar configure Resurrección in its own tab, using the same stat and scene token controls and resolving the release requirements and costs at the table. Custom actors can configure all three forms.
+
+The header keeps Vitality, Reiatsu, initiative and Dodge visible. Main holds attributes, combat, expertise, aptitudes and conditions. Inventory, Powers and Techniques contain editable items. Databook holds profile, armament and biography. Settings holds adjustments and notes.
 
 ## Passive effects
 
@@ -33,7 +35,7 @@ For Block or Anticipate, enter the attacker's raw dice, final accuracy and criti
 
 ## Shikai and Bankai forms
 
-Configure each form in Databook. Enter a Foundry token image path and optional grid width and height, then set any stat modifiers granted by the release. The header buttons activate Shikai, advance into Bankai, or seal the Zanpakutō. Each form uses its own modifier set. These buttons apply and undo token appearance on the linked tokens in the current scene, or on the specific unlinked token whose sheet is open. The token remains at its current position and retains its combatant. With multiple scenes, apply the same current form again on the relevant scene to sync its tokens.
+Configure each form in the lineage tab. Enter a Foundry token image path and optional grid width and height, then set any stat modifiers granted by the release. The header buttons activate Shikai, advance into Bankai, or seal the Zanpakutō. Each form uses its own modifier set. These buttons apply and undo token appearance on the linked tokens in the current scene, or on the specific unlinked token whose sheet is open. The token remains at its current position and retains its combatant. With multiple scenes, apply the same current form again on the relevant scene to sync its tokens.
 
 Resolve release action, Reiatsu cost, eligibility, and duration at the table. Use the release button to record the form after resolving those rules. Sealing restores the saved token art and size.
 

@@ -104,3 +104,22 @@
   font-size: 1rem;
   font-weight: 700;
 }
+
+.sns-actor-shell .sns-hero {
+  background: linear-gradient(135deg, #24212d, var(--sns-lineage-color));
+}
+
+.sns-actor-shell .sns-navigation button[aria-current="page"] {
+  background: var(--sns-lineage-color);
+}
+
+.sns-actor-shell .sns-lineage {
+  border-top: 4px solid var(--sns-lineage-color);
+}
+
+.sns-lineage-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: .5rem;
+}
