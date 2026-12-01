@@ -1,3 +1,4 @@
+import {coreAptitudes} from "./core-aptitudes.mjs";
 import {effectCatalog} from "./lineage-effects.mjs";
 import {humanLineage} from "./human-lineages.mjs";
 import {arrancarReleases, HOLLOW_FORM_BONUSES, SECOND_STAGE_BONUSES} from "./arrancar.mjs";
@@ -750,6 +751,11 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         }
         select.append(group);
       };
+      const common = () => coreAptitudes(actor.system, actor.items);
+      if (type === "aptitude") addGroup("Core aptitudes", common().map(entry => ({
+        key: `aptitude:${entry.name}`, name: entry.name, coreAptitude: true,
+        available: entry.eligible && !entry.owned, reason: entry.owned ? "On sheet" : entry.requires
+      })));
       const lineageOptions = lineageEntry().filter(entry => entry.type === type);
       addGroup(actor.system.lineage, lineageOptions.map(entry => ({
         key: `lineage:${entry.id}`, id: entry.id, name: entry.name,
@@ -760,6 +766,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const pack = packs[index];
         const rows = [...result.value].filter(entry => entry.type === type &&
           !lineageOptions.some(option => option.name === entry.name) &&
+          !(type === "aptitude" && catalog.has(`aptitude:${entry.name}`)) &&
           !(entry.name === "Blut" && actor.system.lineage !== "Quincy") &&
           !(actor.system.lineage === "Quincy" && /^(Kidō|Zanpakutō)(?:$|\s)/i.test(entry.name)));
         addGroup(pack.metadata.label, rows.map(entry => ({
@@ -778,6 +785,16 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const row = catalog.get(fields?.entry);
       if (!row || !this.canEditActor) return;
       if (type === "aptitude" && !["free", "paid"].includes(fields.funding)) return;
+      if (row.coreAptitude) {
+        const entry = common().find(option => option.name === row.name);
+        if (!entry?.eligible || entry.owned) return ui.notifications.warn("The actor no longer qualifies for this aptitude.");
+        await actor.createEmbeddedDocuments("Item", [{name: entry.name, type: "aptitude", system: {
+          source: `Core p. ${entry.page}`, prerequisites: entry.requires,
+          description: `Apply this aptitude using the rules on core p. ${entry.page}.`,
+          aptitudeFunding: fields.funding
+        }}]);
+        return;
+      }
       if (!row.pack) {
         await ShinigamiActorSheet.lineageEntry.call(this, _event, {dataset: {entry: row.id, funding: fields.funding}});
         return;

@@ -43,6 +43,56 @@ const FULLBRING = {
   ]
 };
 
+const KIDO = [
+  ["kido-cannon", "Cannon", 1, 88],
+  ["kido-to", "To Secure", 1, 88],
+  ["kido-ongoing", "Ongoing Damage", 2, 89],
+  ["kido-smoke", "Smoke", 2, 89],
+  ["kido-design", "Design", 2, 90],
+  ["kido-orb", "Orb", 2, 90],
+  ["kido-ray", "Ray", 2, 90],
+  ["kido-restrictive", "Restrictive", 2, 91],
+  ["kido-repulsion", "Repulsion", 2, 91],
+  ["kido-sleep", "Sleep", 3, 92],
+  ["kido-barrier", "Barrier", 3, 92],
+  ["kido-explosive-discharge", "Explosive Discharge", 3, 93],
+  ["kido-arrows", "Arrows", 3, 93],
+  ["kido-spear", "Spear (Launch)", 3, 94],
+  ["kido-ricochet", "Ricochet", 3, 94],
+  ["kido-column", "Column", 4, 94],
+  ["kido-energize", "Energize", 4, 95],
+  ["kido-location", "Location", 4, 95],
+  ["kido-cloud", "Cloud", 4, 95],
+  ["kido-destructive", "Destructive Breath", 4, 96],
+  ["kido-communication", "Communication", 5, 97],
+  ["kido-current", "Current", 5, 97],
+  ["kido-flammable", "Flammable", 5, 97],
+  ["kido-explosive-wave", "Explosive Wave", 5, 98],
+  ["kido-missile", "Missile", 5, 98],
+  ["kido-handcuffs", "Handcuffs", 6, 99],
+  ["kido-discharge", "Discharge", 6, 99],
+  ["kido-swirl", "Swirl", 6, 99],
+  ["kido-anti-kidō", "Anti-Kidō", 7, 100],
+  ["kido-sacrifice", "Sacrifice", 7, 101],
+  ["kido-prohibition", "Prohibition", 7, 101],
+  ["kido-meteors", "Meteors", 8, 102],
+  ["kido-black", "Black Coffin", 9, 102],
+  ["kido-interference", "Interference", 10, 103]
+];
+
+const KIDO_EVOLUTIONS = [
+  ["orb", "Orb", 5, 90], ["barrier", "Barrier", 6, 93], ["barrier", "Barrier", 9, 93, 6],
+  ["arrows", "Arrows", 6, 93], ["arrows", "Arrows", 9, 93, 6],
+  ["spear", "Spear", 6, 94], ["spear", "Spear", 9, 94, 6],
+  ["column", "Column", 7, 95], ["column", "Column", 10, 95, 7],
+  ["cloud", "Cloud", 7, 96], ["cloud", "Cloud", 10, 96, 7],
+  ["destructive", "Destructive Breath", 7, 96], ["destructive", "Destructive Breath", 10, 96, 7],
+  ["current", "Current", 8, 97], ["missile", "Missile", 8, 98], ["missile", "Missile", 10, 98, 8],
+  ["flammable", "Flammable", 8, 98]
+].map(([id, name, level, page, previous]) => [`kido-${id}-${level}`, `${name} evolution`, level, page,
+  `kido-${id}${previous ? `-${previous}` : ""}`]);
+const KIDO_EFFECTS = [...KIDO, ...KIDO_EVOLUTIONS];
+
 const SACRED = [
   ["bogen", "Heilig Bogen", 1, 226],
   ["range", "Greater Range", 1, 226, "bogen"],
@@ -82,7 +132,7 @@ for (const [base, page, level] of [
 }
 
 const catalogs = {
-  sacred: {label: "Heilige Kunst", entries: SACRED,
+  sacred: {label: "Heilige Kunst", entries: [...SACRED, ...KIDO_EFFECTS.filter(([, name]) => !["Sleep", "Sacrifice"].includes(name))],
     inherited: "Kidō effects except Sleep and Sacrifice (core pp. 85–104)."},
   schrift: {label: "Schrift", entries: SCHRIFT,
     inherited: "Choose effects that fit your Schrift’s concept. One selection per three power levels, to a maximum of three; evolutions also occupy selections."}
@@ -106,15 +156,16 @@ function recordedEffects(text) {
 }
 
 export function effectCatalog(system, items) {
-  if (!["Fullbringer", "Quincy"].includes(system.lineage)) return [];
   const budget = advancement(system, items);
   const type = system.humanLineage.type;
   const powers = system.lineage === "Fullbringer"
-    ? {fullbring: {label: "Soul Manifestation", entries: FULLBRING[type], inherited: FULLBRING_INHERITED[type]}}
-    : catalogs;
+    ? {fullbring: {label: "Soul Manifestation", entries: [...(FULLBRING[type] ?? []), ...(type === "Weaponry" ? [] : KIDO_EFFECTS)], inherited: FULLBRING_INHERITED[type]}}
+    : system.lineage === "Quincy" ? catalogs : {};
+  if (system.lineage !== "Quincy") powers.kido = {label: "Kidō", entries: KIDO_EFFECTS,
+    inherited: "Core Kidō effects, pp. 88–103. Record eligible evolutions with their printed levels."};
   const aliases = {fullbring: /^(soul manifestation|manifestation of the soul|fullbring)$/i,
     sacred: /^(heilige kunst|heilige kunst \(sacred arts\)|heilige bogen|heilige bolgen)$/i,
-    schrift: /^schrift$/i};
+    schrift: /^schrift$/i, kido: /^(kidō|kido|kidou)$/i};
   return items.filter(item => item.type === "power").flatMap(item => {
     const group = Object.keys(powers).find(key => aliases[key].test(item.name.trim()));
     if (!group) return [];
