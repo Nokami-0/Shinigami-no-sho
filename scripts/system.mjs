@@ -1,3 +1,4 @@
+import {APTITUDE_DETAILS} from "./rule-details.mjs";
 import {coreAptitudes} from "./core-aptitudes.mjs";
 import {effectCatalog} from "./lineage-effects.mjs";
 import {humanLineage} from "./human-lineages.mjs";
@@ -817,7 +818,7 @@ class ShinigamiActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (!entry?.eligible || entry.owned) return ui.notifications.warn("The actor no longer qualifies for this aptitude.");
         await actor.createEmbeddedDocuments("Item", [{name: entry.name, type: "aptitude", system: {
           source: `Core p. ${entry.page}`, prerequisites: entry.requires,
-          description: `Apply this aptitude using the rules on core p. ${entry.page}.`,
+          description: APTITUDE_DETAILS[entry.name] ?? `Apply this aptitude using the rules on core p. ${entry.page}.`,
           aptitudeFunding: fields.funding
         }}]);
         return;
@@ -1058,7 +1059,13 @@ class ShinigamiItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static PARTS = {main: {template: `${ROOT}/templates/item.hbs`, scrollable: [".sns-scroll"]}};
   async _prepareContext(options) {
     return {...await super._prepareContext(options), item: this.document,
-      system: this.document.system, editable: this.isEditable, actions: Object.fromEntries(ACTIONS.map(action => [action, action || "—"])),
+      system: this.document.system, editable: this.isEditable,
+      aptitudeReference: this.document.type === "aptitude" && APTITUDE_DETAILS[this.document.name],
+      learnedRuleDetails: this.document.type === "power" && this.document.parent?.items
+        ? effectCatalog(this.document.parent.system, this.document.parent.items)
+          .find(group => group.id === this.document.id)?.rows.filter(row => row.learned)
+        : [],
+      actions: Object.fromEntries(ACTIONS.map(action => [action, action || "—"])),
       powerChoices: Object.fromEntries([
         ["", "Use this item’s level"],
         ...(this.document.parent?.items?.filter(item => item.type === "power" && item.id !== this.document.id)

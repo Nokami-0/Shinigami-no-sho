@@ -1,3 +1,4 @@
+import {EFFECT_DETAILS} from "./rule-details.mjs";
 import {advancement, powerPointCost} from "./rules.mjs";
 
 const weaponry = [
@@ -199,7 +200,7 @@ export function effectCatalog(system, items) {
       const required = dependencies.map(part => part.split("|").map(key => names.get(key) ?? key.replace(/^@/, "")).join(" or ")).join(" and ");
       const learned = selected.has(id);
       const quote = !learned && prerequisitesMet ? quoteEffect(min) : null;
-      return {id, name, min, page, required, learned, tiered: group !== "schrift",
+      return {id, name, min, page, details: EFFECT_DETAILS[id], required, learned, tiered: group !== "schrift",
         quote, canLearn: Boolean(quote?.affordable),
         dormant: learned && (level < min || !prerequisitesMet || (group === "fullbring" && !unlocked && (min >= 6 || id.endsWith("-6") || id.endsWith("-7") || id.endsWith("-9"))))};
     }).sort((a,b) => a.min-b.min);

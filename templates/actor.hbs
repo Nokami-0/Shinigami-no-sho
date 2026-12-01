@@ -404,6 +404,7 @@
                 {{#each rows}}
                   <li><strong>{{name}}</strong> · {{#if tiered}}Lv. {{min}}{{else}}Power Lv. {{min}}+ slot{{/if}} · p. {{page}}
                     {{#if required}} · Requires {{required}}{{/if}}
+                    {{#if details}}<details><summary>Rules summary</summary><p>{{details}}</p></details>{{/if}}
                     {{#if learned}} · {{#if dormant}}Learned, unavailable{{else}}Learned{{/if}}{{else}}{{#unless canLearn}} · {{#if quote}}Needs {{quote.points}} PP{{else}}Locked{{/if}}{{/unless}}{{/if}}
                     {{#if @root.editable}}
                       {{#if learned}}

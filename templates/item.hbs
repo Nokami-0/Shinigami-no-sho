@@ -82,6 +82,21 @@
     </div>
     {{/if}}
   </section>
+  {{#if aptitudeReference}}
+    {{#unless (eq aptitudeReference system.description)}}
+      <section class="sns-panel"><h2>Core aptitude rules</h2><p>{{aptitudeReference}}</p></section>
+    {{/unless}}
+  {{/if}}
+  {{#if learnedRuleDetails}}
+    <section class="sns-panel">
+      <h2>Learned effects</h2>
+      <ul>{{#each learnedRuleDetails}}
+        <li><strong>{{name}}</strong> · Core p. {{page}}{{#if dormant}} · Unavailable{{/if}}
+          {{#if details}}<p>{{details}}</p>{{/if}}
+        </li>
+      {{/each}}</ul>
+    </section>
+  {{/if}}
   <label>Prerequisites <input name="system.prerequisites" value="{{system.prerequisites}}" {{#unless editable}}disabled{{/unless}}></label>
   <label>Rules <textarea name="system.description" rows="7" {{#unless editable}}disabled{{/unless}}>{{system.description}}</textarea></label>
   <label>Source <input name="system.source" value="{{system.source}}" {{#unless editable}}disabled{{/unless}}></label>
